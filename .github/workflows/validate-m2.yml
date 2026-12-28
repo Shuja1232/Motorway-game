@@ -8,6 +8,7 @@ on:
       - '.github/workflows/validate-m2.yml'
       - 'strada-engine/src/m2-route.js'
       - 'strada-engine/src/m2-road.js'
+      - 'strada-engine/src/m2-road-three.js'
       - 'strada-engine/tests/m2-route*.test.js'
       - 'strada-engine/tests/m2-road.test.js'
       - 'strada-engine/data/pakistan/m2-route-lines.json'
