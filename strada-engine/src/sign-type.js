@@ -33,8 +33,13 @@ const shapes={
   m:[91,'M1 28 H17 V35 Q23 27 34 27 Q45 27 49 36 Q56 27 67 27 Q90 27 90 53 V100 H73 V54 Q73 42 64 42 Q54 42 54 54 V100 H37 V54 Q37 42 28 42 Q18 42 18 54 V100 H1 Z']
 }
 
+export function glyphsForText(text){
+  const normalized=String(text).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase()
+  return Array.from(normalized,key=>shapes[key]||shapes[key.toLowerCase()]||shapes[' '])
+}
+
 export function roadType(c,text,x,y,height,width,colour,spacing=12){
-  const letters=Array.from(text,key=>shapes[key])
+  const letters=glyphsForText(text)
   const run=letters.reduce((sum,[w])=>sum+w+spacing,-spacing)
   const scale=Math.min(height/100,width/run)
   c.save()
