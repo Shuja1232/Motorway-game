@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {LENGTH,STAGE,CHUNK,PAVE,RAIL,M2_ROUTE,sections,finishName,heading,grade,bank,altitude,roadPoint,direction,terrainHeight,groundPoint,stageAt} from '../src/route-pakistan.js'
+import {LENGTH,STAGE,CHUNK,PAVE,RAIL,M2_ROUTE,sections,finishName,heading,grade,bank,altitude,roadPoint,direction,terrainHeight,groundPoint,stageAt,M2_SERVICE_AREAS} from '../src/route-pakistan.js'
 import {sampleM2} from '../src/m2-route.js'
 import {roadPointForTravel,headingForTravel,curveForTravel,gradeForTravel,bankForTravel} from '../src/route-pakistan.js'
 
@@ -55,4 +55,15 @@ test('opposing traffic uses its own surveyed carriageway and reverse heading',()
   assert.ok(Number.isFinite(bankForTravel(1200,-1)))
   assert.ok(Math.abs(gradeForTravel(1200,-1)+gradeForTravel(1200,1))<1e-9)
   assert.ok(Math.abs(bankForTravel(1200,-1)+bankForTravel(1200,1))<1e-9)
+})
+
+test('M-2 service area inventory is sourced, ordered and chainage-bounded',()=>{
+  assert.equal(M2_SERVICE_AREAS.length,5)
+  assert.deepEqual(M2_SERVICE_AREAS.map(x=>x.id),['sukheki','sial-mor','bhera','kallar-kahar','chakri'])
+  for(const area of M2_SERVICE_AREAS){
+    assert.equal(area.chainageAccuracy,'approximate')
+    assert.ok(area.chainageMetres>0&&area.chainageMetres<400000)
+    assert.ok(area.carriageways.length===2)
+    assert.ok(area.facilities.includes('fuel')&&area.facilities.includes('mosque'))
+  }
 })
