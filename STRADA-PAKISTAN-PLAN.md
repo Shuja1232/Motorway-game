@@ -88,7 +88,7 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - [x] Import the upstream application, tests, tools, editable art sources, public runtime assets, server source and licences into `strada-engine/` (468 files; about 145.7 MB). Promotional media and separately licensed film soundtrack MP3s are excluded.
 - [x] Install dependencies, run the upstream test suite (394 tests passed), and build the unmodified upstream baseline successfully on GitHub Actions.
 - [x] Complete a first sourced M-2 geography pass: Ravi River bridge, Salt Range/Kallar Kahar, five service areas and provisional chainages are documented in `strada-engine/data/pakistan/`.
-- [x] Compile the first connected OSM survey into two separate M-2 carriageway polylines: 82 ways each, about 119 km each, 1,147 / 1,152 points, with opposing endpoints aligned within 13–14 m. This is only the first surveyed corridor segment, not the full Lahore–Islamabad route.\n- [x] Fetch 477 terrain-elevation samples at 250 m spacing from the Copernicus DEM 2021 GLO-90 (90 m) via Open-Meteo; source attribution is stored with the data.\n- [x] Add automated topology, coordinate-range, endpoint-alignment and DEM-profile tests; the survey workflow passed these tests.\n- [ ] Convert the surveyed GPS/elevation data into STRADA's streamed 3D road and terrain packets, then add verified bridges, water crossings, interchanges and service areas.\n- [ ] Extend the OSM/DEM survey to the remaining M-2 corridor and reconcile route length and official kilometre markers before replacing the live route.
+- [x] Compile the first connected OSM survey into two separate M-2 carriageway polylines: 82 ways each, about 119 km each, 1,147 / 1,152 points, with opposing endpoints aligned within 13–14 m. This was the first survey milestone; it was superseded by the extended 350.1 km connected survey recorded below.\n- [x] Fetch 477 terrain-elevation samples at 250 m spacing from the Copernicus DEM 2021 GLO-90 (90 m) via Open-Meteo; source attribution is stored with the data.\n- [x] Add automated topology, coordinate-range, endpoint-alignment and DEM-profile tests; the survey workflow passed these tests.\n- [ ] Convert the surveyed GPS/elevation data into STRADA's streamed 3D road and terrain packets, then add verified bridges, water crossings, interchanges and service areas.\n- [ ] Extend the OSM/DEM survey to the remaining M-2 corridor and reconcile route length and official kilometre markers before replacing the live route.
 
 
 ## Surveyed M-2 road-surface generation (2026-12-29)
@@ -98,7 +98,7 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - Mesh output is chunk-friendly data (typed positions, UVs, indices, stations) and is kept separate from STRADA's Italian route/renderer until the integration boundary is validated.
 - Added `strada-engine/tests/m2-road.test.js` for surface continuity, carriageway separation, station endpoints, finite vertices, and invalid input handling.
 - Updated `.github/workflows/survey-m2.yml` so M-2 route/mesh changes run the adapter + mesh tests, full upstream test suite, and production build.
-- **Not yet playable:** this is the M-2 road geometry generator, not yet connected to `Renderer.stream()` / `Landscape` / `Drive`. The current OSM survey covers about 119 km, not the complete Lahore–Islamabad M-2. Keep the Italian route as the default and do not publish this as a Pakistan build until the integration and coverage checks pass.
+- **Not yet playable:** this is the M-2 road geometry generator, not yet connected to `Renderer.stream()` / `Landscape` / `Drive`. At this historical milestone the OSM survey covered about 119 km; the extended 350.1 km survey and renderer integration are recorded below. Keep the Italian route as the default and do not publish this as a Pakistan build until the integration and coverage checks pass.
 
 
 ## Renderer-streaming road geometry and travel direction (2026-12-29)
@@ -125,14 +125,14 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 
 ## First Pakistan route build and renderer pipeline milestone
 
-- Added `route-pakistan.js` as an isolated, API-compatible M-2 route provider. It is explicitly limited to the currently surveyed ~119 km and does not claim full M-2 coverage.
+- Added `route-pakistan.js` as an isolated, API-compatible M-2 route provider. It is explicitly limited to the currently surveyed ~350.1 km and does not claim the full 367 km advisory distance.
 - Added a Vite alias/build target (`npm run build:pakistan`) so the Pakistan route can be built separately without replacing the Italian default.
 - The Pakistan route provider now drives the existing route API (heading, grade, elevation, road points, terrain queries, route length and sectors) from the surveyed M-2 centreline and Copernicus profile.
 - The STRADA road-data/corridor pipeline now switches to the M-2 three-lane asphalt geometry and M-2-specific asphalt shader when `M2_ROUTE` is active. The original two-lane shader and road path remain the default.
 - Main route loading text and local save key are separated for Pakistan mode.
 - CI passed on commit `23890611`: all 356 upstream STRADA tests, all M-2/route adapter tests, the default production build, and the isolated Pakistan production build.
 - The latest follow-up optimization lets streamed runtime chunks omit unused separate paint buffers because lane markings are rendered by the M-2 shader. That optimization is awaiting the next validation run.
-- Still outstanding before a playable preview: runtime/browser smoke test, correct opposing-traffic placement on the second carriageway, Pakistani traffic/car assets, roadside service areas/signage/bridges, and extending the survey to the complete Lahore–Islamabad route.
+- Still outstanding before a public playable preview: successful browser smoke test, Pakistani vehicle/traffic liveries and models, in-world service-area slip roads/buildings/facilities, verified signs/bridges/water crossings, and reconciliation of the remaining ~16.9 km between the mapped 350.1 km and NHMP's provisional 367 km advisory length.
 
 
 ## Full-corridor OSM extension attempt (2026-12-29)
@@ -179,3 +179,8 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - Fixed the inherited ghost replay codec for long routes: the original 24-bit centimetre field could only represent about 167.8 km. Pakistan mode now stores 3 cm distance units and a 10 m route tag while preserving the original 16-byte sample size; original STRADA replay format remains unchanged.
 - Added tests for 350 km replay distance encoding and route-length validation.
 - Added a headless Chromium smoke test to load the actual Pakistan build with software WebGL, wait for the game-ready state, check the Pakistan route label, and archive a screenshot artifact for inspection.
+
+
+## Status correction — extended route and traffic integration
+
+The earlier 119 km statements above describe the initial survey milestone only. The active branch now contains the extended, validated 350.1 km dual-carriageway dataset. Opposing traffic placement is already wired to the second surveyed carriageway with reversed heading, grade and banking; it is no longer an outstanding item. The five service areas are presently represented in the route map and route-sector labels, not yet as fully modeled in-world rest-stop complexes. The current validation run has passed route/mesh tests, all upstream tests and both production builds; its Chromium browser smoke test is the remaining gate.
