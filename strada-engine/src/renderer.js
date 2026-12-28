@@ -122,14 +122,15 @@ export class Renderer {
   async prepare(index=0,redraw){
     this.handheld=handheld(globalThis.matchMedia?.('(pointer:coarse)').matches,this.canvas.clientWidth,this.canvas.clientHeight)
     const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw)
+    const task=(name,promise)=>Promise.resolve(promise).catch(error=>{console.error('[STRADA prepare]',name,error);throw error})
     this.landscape=new Landscape()
     this.landscape.warm(0)
     let count=0
     const notify=()=>this.report?.(++count/(surfaceFiles.length+26))
     const [maps,data,habitat,lite,loam,windTable]=await Promise.all([
-      fetchMaps([...surfaceFiles,'botany.webp'],notify,images),
-      vehicleData(0).then(v=>{notify();return v}),habitatData(),
-      fetchFleet(vehicleData),boscoData().then(t=>{notify();return t}),ondaData().then(t=>{notify();return t})
+      task('surface maps',fetchMaps([...surfaceFiles,'botany.webp'],notify,images)),
+      task('player vehicle',vehicleData(0).then(v=>{notify();return v})),task('habitat data',habitatData()),
+      task('traffic fleet',fetchFleet(vehicleData)),task('soil data',boscoData().then(t=>{notify();return t})),task('wind table',ondaData().then(t=>{notify();return t}))
     ])
     maps.bosco={value:loam}
     maps.onda={value:windTable}
@@ -152,8 +153,8 @@ export class Renderer {
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
     const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
-      loadVillages(this.u,this.r,images),loadBridges(this.u,images),loadBasin(this.u),loadCockpit(this.u),
-      loadTunnels(this.u,images),loadFunivia(this.u),loadStella(this.u,images),loadForte(this.u,images),loadWings(this.u),loadPorto(this.u),loadIvy(this.u),loadSprigs(this.u,habitat),loadCascata(this.u),loadObservatory(this.u),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),loadCrinale(this.u),loadLampGlass(this.u),readRiva()
+      task('villages',loadVillages(this.u,this.r,images)),task('bridges',loadBridges(this.u,images)),task('basin',loadBasin(this.u)),task('cockpit',loadCockpit(this.u)),
+      task('tunnels',loadTunnels(this.u,images)),task('funivia',loadFunivia(this.u)),task('stella',loadStella(this.u,images)),task('forte',loadForte(this.u,images)),task('wings',loadWings(this.u)),task('porto',loadPorto(this.u)),task('ivy',loadIvy(this.u)),task('sprigs',loadSprigs(this.u,habitat)),task('cascade',loadCascata(this.u)),task('observatory',loadObservatory(this.u)),task('timing',loadTiming(this.u)),task('understory',loadSottobosco(this.u)),task('falesia',falesiaData()),task('pietra',pietraData()),task('argine',argineData()),task('crinale',loadCrinale(this.u)),task('lamp glass',loadLampGlass(this.u)),task('river data',readRiva())
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
