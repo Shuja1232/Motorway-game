@@ -150,3 +150,14 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - Each entry includes an approximate chainage, both carriageway directions, and a gameplay facility target (fuel, parking, restaurants, mosque, washrooms and workshop).
 - Exposed the inventory as `M2_SERVICE_AREAS` from the Pakistan route module and added tests for its order, dual-side coverage and approximate status.
 - These are route-planning anchors, not yet rendered facilities; exact slip-road footprints and current tenant/facility details remain to be verified before modeling.
+
+
+## Pakistan-mode gameplay integration and UI isolation
+
+- Opposing traffic now uses the second independently surveyed carriageway at matching Lahore-to-Islamabad chainage, with reversed heading, grade and banking for Islamabad-to-Lahore traffic.
+- Traffic uses local right-hand lane coordinates on both carriageways. Overtaking/following logic ignores the physically separated opposing stream; vehicle collision checks do not treat the median as a shared lane.
+- Both carriageways are included in the road reflection clipping data.
+- Pakistan mode now displays Pakistan M-2 route labels and the dynamic surveyed distance/sector count instead of the Italian 24 km / Passo Sera route labels. Italian scenic-start shortcuts are hidden in Pakistan mode.
+- Journey bookmarks, sector records, ghost replays, photo-plate state and general settings use separate Pakistan keys; the original STRADA profile remains isolated.
+- The latest validation run `52389893943` passed the dedicated M-2 tests, full upstream test suite, default STRADA build and isolated Pakistan build.
+- The extended ~350 km OSM + elevation dataset has been generated and passed route tests/full upstream tests/default build once, but that survey run's push raced with code commits. The survey workflow now rebases before pushing and archives the generated JSON files as a recovery artifact. A fresh serialized survey is running.
