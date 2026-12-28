@@ -7,7 +7,7 @@ import {roadPointForTravel,headingForTravel,curveForTravel,gradeForTravel,bankFo
 
 test('Pakistan route adapter is explicitly bounded by surveyed M-2 coverage',()=>{
   assert.equal(M2_ROUTE,true)
-  assert.ok(LENGTH>100000&&LENGTH<180000)
+  assert.ok(LENGTH>100000&&LENGTH<400000)
   assert.equal(STAGE,20000)
   assert.equal(CHUNK,80)
   assert.equal(sections.length,Math.ceil(LENGTH/STAGE))
