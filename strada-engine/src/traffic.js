@@ -263,7 +263,7 @@ export function updateTraffic(s,dt){
     s.pair.step(s,dt)
     s.traffic[0]=t
     s.traffic.length=1
-    if(t.active&&abs(t.d-s.d)<570&&(!M2_ROUTE||t.sign>0))near.push(t)
+    if(t.active&&abs(t.d-s.d)<570)near.push(t)
     return
   }
   if(!s.trafficEnabled||s.racing){
