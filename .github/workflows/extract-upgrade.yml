@@ -1,6 +1,7 @@
 name: Extract M2 Safar upgrade ZIP
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -87,7 +88,7 @@ jobs:
       - name: Commit extracted files
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+Shuja1232@users.noreply.github.com"
           git add index.html m2-safar.html play/index.html assets vendor README.md CHANGES.md ASSETS.md backup
           if git diff --cached --quiet; then
             echo "No extracted changes to commit."
