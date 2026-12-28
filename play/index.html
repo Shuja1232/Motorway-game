@@ -133,10 +133,11 @@ scatter(new T.ConeGeometry(1,1,7),'#a5704c',260,o=>{const s=rnd(7400,10300),h=rn
 const rim=paint('#c9ccd1');
 const cyl=new T.CylinderGeometry(.38,.38,.3,20).rotateZ(Math.PI/2);
 function vehicle(type,col){if(realisticTemplate&&type===0)return buildRealisticCar();const g=new T.Group(),p=paint(col),glass=paint('#14202b');
+ const safeVehicle=()=>{g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});return g};
  const wheels=(z)=>{for(const x of[-.95,.95])for(const k of z){const w=new T.Mesh(cyl,mat('#111111'));w.position.set(x,.38,k);g.add(w);const r=new T.Mesh(cyl,rim);r.scale.set(1.08,.62,.62);r.position.set(x,.38,k);g.add(r)}};
  if(type>2){const bus=type==3;box(g,2.4,bus?2.3:2.6,bus?10:7,bus?p:mat('#b3261e'),0,2,bus?0:1.4);
   if(bus){box(g,2.45,.9,9,glass,0,2.5,0)}else{box(g,2.4,2,2.2,p,0,1.6,-3.4);box(g,2.2,.8,.1,glass,0,2.1,-4.5);for(const y of[1.3,2.3,3.1])box(g,2.45,.25,6.9,['#e8b33a','#1f9c80','#27498a'][y|0-1]||'#e8b33a',0,y,1.4)}
-  wheels([-3.3,2.6,3.8]);return g}
+  wheels([-3.3,2.6,3.8]);return safeVehicle()}
  const len=[4.6,4.4,3.6][type],n=len/2,top=[1.47,1.72,1.6][type],belt=[.95,1.08,1][type];
  const ext=(pts,w,m,bev)=>{const sh=new T.Shape();pts(sh);const q=new T.ExtrudeGeometry(sh,{depth:w,bevelSize:bev,bevelThickness:bev,bevelSegments:4,curveSegments:16});q.rotateY(-Math.PI/2);q.translate(w/2,0,0);const o=new T.Mesh(q,m);o.castShadow=true;g.add(o)};
  const wz=len*.31;
@@ -149,7 +150,7 @@ function vehicle(type,col){if(realisticTemplate&&type===0)return buildRealisticC
  for(const x of[-1.04,1.04])box(g,.22,.14,.2,p,x,belt+.08,-n*.36);
  box(g,1.1,.22,.06,'#15161a',0,.55,-n-.15);box(g,1.7,.2,.1,'#1b1c20',0,.43,n+.08);
  box(g,.62,.2,.04,'#f4f4f4',0,.7,n+.17);
- wheels([-wz,wz]);return g}
+ wheels([-wz,wz]);return safeVehicle()}
 
 // Realistic CC0 sedan model: load asynchronously; keep procedural fallback if offline.
 let realisticTemplate=null;
@@ -171,14 +172,9 @@ function upgradeToRealistic(old){
  for(const key of ['dashboard','headlamps','headlampTargets']){if(old.userData&&old.userData[key]){replacement.userData[key]=old.userData[key];if(key==='dashboard')replacement.add(old.userData[key]);else if(key==='headlamps')old.userData[key].forEach(item=>{if(item.isSpotLight)replacement.add(item);else if(item.lens)replacement.add(item.lens)});else old.userData[key].forEach(item=>replacement.add(item));}}
  S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
 }
-try{
- const gltfLoader=new T.GLTFLoader();
- gltfLoader.load('https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922',gltf=>{
-  realisticTemplate=gltf.scene;
-  for(const car of traffic) if(!car.big) car.g=upgradeToRealistic(car.g);
-  if(me) me=upgradeToRealistic(me);
- },undefined,err=>console.warn('Realistic car asset unavailable; using built-in cars.',err));
-}catch(err){console.warn('GLB loader unavailable; using built-in cars.',err)}
+// V2.1 safety fix: the previous remote GLB included a suspicious dark ground/shadow artifact.
+ // Keep the verified procedural fallback until individual licensed car models are installed locally.
+ console.info('V2.1: external placeholder vehicle disabled; safe vehicle fallback active.');
 
 const lamp=new T.MeshStandardMaterial({color:0x990000,emissive:0x660000});
 const cols=['#e9e9e9','#b8bcc2','#1c1c1f','#8d1f1f','#1f3f77'];
