@@ -76,3 +76,10 @@ test('M-2 mesh packets convert into renderer-ready Three.js geometries',()=>{
   assert.equal(paint.index.count,packet.paintIndices.length)
   road.dispose();paint.dispose()
 })
+
+test('M-2 runtime chunks can omit unused paint buffers',()=>{
+  const road=buildM2RoadChunk(0,0,80,10,false)
+  assert.ok(road.positions.length>0)
+  assert.equal(road.paintPositions.length,0)
+  assert.equal(road.paintIndices.length,0)
+})
