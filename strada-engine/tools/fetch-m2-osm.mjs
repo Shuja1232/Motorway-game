@@ -12,18 +12,27 @@ const endpoints=[
   'https://overpass.kumi.systems/api/interpreter'
 ]
 let payload,lastError
-for(const endpoint of endpoints){
-  try{
-    const response=await fetch(endpoint,{
-      method:'POST',
-      headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8','user-agent':'STRADA-Pakistan-M2-survey/1.0'},
-      body:new URLSearchParams({data:query}),
-      signal:AbortSignal.timeout(210000)
-    })
-    if(!response.ok)throw new Error(`${endpoint}: HTTP ${response.status}`)
-    payload=await response.json()
-    break
-  }catch(error){lastError=error}
+outer: for(const endpoint of endpoints){
+  for(let attempt=1;attempt<=3;attempt++){
+    try{
+      const response=await fetch(endpoint,{
+        method:'POST',
+        headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8','user-agent':'STRADA-Pakistan-M2-survey/1.0'},
+        body:new URLSearchParams({data:query}),
+        signal:AbortSignal.timeout(90000)
+      })
+      if(!response.ok)throw new Error(`${endpoint}: HTTP ${response.status}`)
+      payload=await response.json()
+      break outer
+    }catch(error){
+      lastError=error
+      if(attempt<3){
+        const delay=5000*attempt
+        console.warn(`Overpass retry ${attempt}/3 for ${endpoint} after ${error.message}; waiting ${delay} ms.`)
+        await new Promise(resolve=>setTimeout(resolve,delay))
+      }
+    }
+  }
 }
 if(!payload)throw lastError||new Error('No Overpass endpoint responded')
 const ways=(payload.elements||[]).filter(e=>e.type==='way'&&Array.isArray(e.geometry)&&e.geometry.length>=2)
