@@ -54,6 +54,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add strada-engine
           git commit -m "Import STRADA engine baseline for Pakistan conversion"
+          git fetch origin strada-pakistan
+          git rebase origin/strada-pakistan
           git push origin HEAD:strada-pakistan
 
       - name: Install dependencies
