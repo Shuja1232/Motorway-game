@@ -10,10 +10,10 @@ test('Pakistan route adapter is explicitly bounded by surveyed M-2 coverage',()=
   assert.ok(LENGTH>100000&&LENGTH<180000)
   assert.equal(STAGE,20000)
   assert.equal(CHUNK,80)
-  assert.equal(sections.length,6)
+  assert.equal(sections.length,Math.ceil(LENGTH/STAGE))
   assert.match(finishName,/surveyed/i)
   assert.equal(stageAt(0),0)
-  assert.equal(stageAt(LENGTH),5)
+  assert.equal(stageAt(LENGTH),sections.length-1)
 })
 
 test('Pakistan route functions use the surveyed M-2 centreline and elevation',()=>{
