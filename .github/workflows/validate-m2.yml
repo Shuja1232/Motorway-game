@@ -1,0 +1,44 @@
+name: Validate STRADA Pakistan route and build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [strada-pakistan]
+    paths:
+      - '.github/workflows/validate-m2.yml'
+      - 'strada-engine/src/m2-route.js'
+      - 'strada-engine/src/m2-road.js'
+      - 'strada-engine/tests/m2-route*.test.js'
+      - 'strada-engine/tests/m2-road.test.js'
+      - 'strada-engine/data/pakistan/m2-route-lines.json'
+      - 'strada-engine/data/pakistan/m2-elevation.json'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout STRADA Pakistan branch
+        uses: actions/checkout@v4
+        with:
+          ref: strada-pakistan
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: strada-engine/package-lock.json
+      - name: Install STRADA dependencies
+        working-directory: strada-engine
+        run: npm ci
+      - name: Run M-2 route and road mesh tests
+        working-directory: strada-engine
+        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js
+      - name: Run full STRADA test suite
+        working-directory: strada-engine
+        run: npm test
+      - name: Verify STRADA production build
+        working-directory: strada-engine
+        run: npm run build
