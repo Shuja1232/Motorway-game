@@ -1,4 +1,4 @@
-import {CHUNK,roadPoint,groundPoint,creekWidth,creeks,bridges,tunnels,ranges} from './route.js'
+import {CHUNK,roadPoint,groundPoint,creekWidth,creeks,bridges,tunnels,ranges,M2_ROUTE} from './route.js'
 import {cuts} from './scatter.js'
 
 const {min,max,ceil,sign}=Math
@@ -88,6 +88,10 @@ export class Chart{
     }
   }
   paint(c,d,pos,a,scale){
+    // The original STRADA chart models an Italian coastline at sea level.
+    // Pakistan M-2 has no mapped shoreline layer, so do not run that
+    // unrelated terrain slice against the surveyed motorway profile.
+    if(M2_ROUTE)return
     const lo=Math.floor((d-512)/CHUNK),hi=Math.floor((d+744)/CHUNK)
     if(this.last!==lo||this.end!==hi){
       this.last=lo;this.end=hi
