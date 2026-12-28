@@ -1,0 +1,107 @@
+import {Vector3,MathUtils} from 'three'
+import {M2_SURVEY_LENGTH,sampleM2} from './m2-route.js'
+
+export const {clamp,lerp}=MathUtils
+export const mix=lerp
+export const TAU=Math.PI*2
+export const LENGTH=M2_SURVEY_LENGTH
+export const STAGE=20000
+export const CHUNK=80
+export const PAVE=5.625
+export const RAIL=7.2
+export const M2_ROUTE=true
+
+export const sections=[
+  {name:'Lahore approach',label:'Lahore',start:0},
+  {name:'Ravi corridor',label:'Ravi corridor',start:20000},
+  {name:'Central Punjab',label:'Central Punjab',start:40000},
+  {name:'Punjab plains',label:'Punjab plains',start:60000},
+  {name:'Sukheki region',label:'Sukheki region',start:80000},
+  {name:'Northern survey',label:'Surveyed north',start:100000}
+]
+export const finishName='End of currently surveyed M-2 segment'
+
+// These feature inventories stay empty until their exact M-2 chainages are
+// verified. Do not borrow the Italian route's bridge/tunnel locations.
+export const tunnels=[]
+export const bridges=[]
+export const towns=[]
+export const creeks=[]
+export const forests=[]
+
+export function ranges(d,items,pad=0){
+  for(const item of items){
+    if(d<item[0]-pad)return null
+    if(d<=item[1]+pad)return item
+  }
+  return null
+}
+export function smooth(a,b,x){
+  const f=clamp((x-a)/(b-a),0,1)
+  return f*f*(3-2*f)
+}
+export function blend(d,list,pad){
+  const item=ranges(d,list,pad)
+  return item?smooth(-pad,0,Math.min(d-item[0],item[1]-d)):0
+}
+export function random(seed){
+  let x=seed|0
+  return ()=>{
+    x=x+0x6d2b79f5|0
+    let t=Math.imul(x^x>>>15,1|x)
+    t=t+Math.imul(t^t>>>7,61|t)^t
+    return ((t^t>>>14)>>>0)/4294967296
+  }
+}
+function hash(i){
+  let k=Math.imul(i^0x51b7028f,0x68e31da4)
+  k=Math.imul(k^(k>>>14),0x1b56c4e9)
+  return ((k^k>>>13)>>>0)/2147483648-1
+}
+export function noise(x,z){
+  const i=Math.floor(x),j=Math.floor(z),fx=smooth(0,1,x-i),fz=smooth(0,1,z-j)
+  const k=i+j*9311
+  return mix(mix(hash(k),hash(k+1),fx),mix(hash(k+9311),hash(k+9312),fx),fz)
+}
+export const stageAt=d=>clamp(Math.floor(clamp(d,0,LENGTH)/STAGE),0,sections.length-1)
+export function timeStr(t){
+  if(!(t>=0)||!Number.isFinite(t))return '–:––.–––'
+  const ms=Math.floor(t*1000+1e-6)
+  return String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
+}
+const station=d=>clamp(d,0,LENGTH)
+export const altitude=d=>sampleM2(station(d),0).y
+export const heading=d=>sampleM2(station(d),0).heading
+function angleDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+export const grade=d=>(altitude(station(d)+2)-altitude(station(d)-2))/4
+export const curve=d=>angleDelta(heading(station(d)+3),heading(station(d)-3))/6
+export const bank=d=>clamp(-curve(d)*.72,-.065,.065)
+
+export function roadPoint(d,l=0,h=0,target=new Vector3()){
+  const p=sampleM2(station(d),0)
+  const rightX=-p.direction.z,rightZ=p.direction.x
+  return target.set(p.x+rightX*l,p.y+h+l*bank(d),p.z+rightZ*l)
+}
+export function direction(d,target=new Vector3()){
+  const p=sampleM2(station(d),0)
+  return target.set(p.direction.x,grade(d),p.direction.z).normalize()
+}
+export function sidePoint(d,l,h=0,target=new Vector3()){
+  return roadPoint(d,l,h,target)
+}
+export function drift(){return 0}
+export const creekExtent=()=>0
+export const creekWidth=()=>0
+export const creekHead=d=>altitude(d)
+export function terrainHeight(d,l){
+  const edge=Math.max(0,Math.abs(l)-PAVE)
+  const rough=noise(station(d)*.0017,l*.018)
+  const rise=smooth(0,4,edge)*(.3+Math.max(0,edge-4)*.045+rough*1.35)
+  return altitude(d)+bank(d)*clamp(l,-80,80)+rise
+}
+export function groundPoint(d,l,h=0){
+  const p=sidePoint(d,l)
+  p.y=terrainHeight(d,l)+h
+  return p
+}
+export function tunnelShade(){return 0}
