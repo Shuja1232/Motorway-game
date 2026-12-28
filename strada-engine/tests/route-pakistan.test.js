@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {LENGTH,STAGE,CHUNK,PAVE,RAIL,M2_ROUTE,sections,finishName,heading,grade,bank,altitude,roadPoint,direction,terrainHeight,groundPoint,stageAt} from '../src/route-pakistan.js'
-import {sampleM2,sampleM2Travel} from '../src/m2-route.js'
+import {sampleM2} from '../src/m2-route.js'
 import {roadPointForTravel,headingForTravel,curveForTravel,gradeForTravel,bankForTravel} from '../src/route-pakistan.js'
 
 test('Pakistan route adapter is explicitly bounded by surveyed M-2 coverage',()=>{
@@ -40,13 +40,14 @@ test('opposing traffic uses its own surveyed carriageway and reverse heading',()
   const north=roadPoint(1200,0,0,new Vector3())
   const south=roadPointForTravel(1200,0,0,new Vector3(),-1)
   const a=sampleM2Travel(1200,0,'lahore-islamabad')
-  const b=sampleM2Travel(1200,1,'islamabad-lahore')
+  const b=sampleM2(1200,1)
   assert.ok(Math.hypot(north.x-south.x,north.z-south.z)>8)
   const northHeading=headingForTravel(1200,1)
   const southHeading=headingForTravel(1200,-1)
   const delta=Math.atan2(Math.sin(southHeading-northHeading),Math.cos(southHeading-northHeading))
   assert.ok(Math.abs(Math.abs(delta)-Math.PI)<.35)
   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>8)
+  assert.ok(Math.hypot(south.x-b.x,south.z-b.z)<1e-6)
   const p=roadPointForTravel(1200,0,0,new Vector3(),-1)
   assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z))
   assert.ok(Number.isFinite(curveForTravel(1200,-1)))
