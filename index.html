@@ -59,7 +59,7 @@ h1{margin:0;font-size:30px;border:3px solid #fff;border-radius:8px;padding:6px 2
 <div id="hud"><div id="spd">0</div><div id="info"></div></div>
 <div id="tools"><button id="cam">Camera</button><button id="horn">Horn</button><button id="lights">Lights: Off</button><button id="sound">Sound: On</button><button id="turn">U-turn</button><button id="weather">Rain: Off</button><button id="time">Day</button><button id="home">Menu</button></div><div id="quickControls"><button id="quickHorn" aria-label="Horn" title="Hold to honk">📢</button><button id="quickLights" aria-label="Headlights" title="Headlights on/off">💡</button></div>
 <button class="p" id="l">◀</button><button class="p" id="r">▶</button><button class="p" id="b">Brake</button><button class="p" id="g">Gas</button></div>
-<div id="menu"><h1>M2 Safar V2.2</h1><div class="row" id="dir"></div><div class="row" id="car"></div><div class="row" id="q"></div><div style="font-size:12px;opacity:.85">PAKISTAN MOTORWAY SIMULATOR · V2 COCKPIT</div><button id="go" class="on">Safar shuru karo</button></div>
+<div id="menu"><h1>M2 Safar V2.4</h1><div class="row" id="dir"></div><div class="row" id="car"></div><div class="row" id="q"></div><div style="font-size:12px;opacity:.85">PAKISTAN MOTORWAY SIMULATOR · V2 COCKPIT</div><button id="go" class="on">Safar shuru karo</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
@@ -182,7 +182,7 @@ function upgradeToRealistic(old){
  S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
 }
 // V2.2: use the CC0 sedan only after its GLB has loaded; all vehicle and world shadow maps stay off on mobile to prevent the large black shadow artifact.
- console.info('V2.3: safe traffic spawning and mobile-safe vehicle lighting active.');
+ console.info('V2.4: independent sedan recovery and resilient game startup active.');
 
 const lamp=new T.MeshStandardMaterial({color:0x990000,emissive:0x660000});
 const cols=['#e9e9e9','#b8bcc2','#1c1c1f','#8d1f1f','#1f3f77'];
@@ -339,8 +339,33 @@ const keys={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b'};
 
 
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);
+function buildSafeSedan(){
+ const g=new T.Group(),body=paint('#e9e9e9'),glass=mat('#182a36'),dark=mat('#17191c');
+ box(g,1.92,.52,4.75,body,0,.68,0);
+ box(g,1.78,.32,1.15,body,0,.78,-1.78);
+ box(g,1.78,.30,1.05,body,0,.78,1.82);
+ box(g,1.62,.68,2.18,body,0,1.20,.05);
+ box(g,1.48,.48,.08,glass,0,1.25,-1.08);
+ box(g,1.48,.48,.08,glass,0,1.25,1.16);
+ for(const side of [-1,1]){
+  box(g,.07,.44,1.72,glass,side*.82,1.22,.02);
+  box(g,.18,.14,.25,body,side*.98,1.03,-.62);
+  for(const z of [-1.48,1.48]){
+   const w=new T.Mesh(cyl,dark);w.position.set(side*1.0,.39,z);g.add(w);
+   const r=new T.Mesh(cyl,rim);r.scale.set(1.08,.62,.62);r.position.set(side*1.0,.39,z);g.add(r);
+  }
+  box(g,.38,.13,.08,'#fff0c2',side*.59,.72,-2.40);
+  box(g,.38,.13,.08,'#a20e17',side*.59,.72,2.40);
+ }
+ return g;
+}
 $('go').onclick=()=>{qualityMode=['ultra','high','medium'][sel.q];applyQuality();size();
- initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(me)S.remove(me);try{const savedTemplate=realisticTemplate;if(sel.car===0)realisticTemplate=null;try{me=vehicle(sel.car===0?0:sel.car,'#e9e9e9')}finally{realisticTemplate=savedTemplate}if(!me)throw new Error('Selected vehicle returned empty');S.add(me);}catch(modelError){console.error('Vehicle model failed; using basic fallback:',modelError);if(me)S.remove(me);me=vehicle(1,'#e9e9e9');S.add(me);}try{addPlayerDetails(me)}catch(detailError){console.warn('Optional dashboard/lights skipped:',detailError)}s=sel.dir?L-30:30;a=sel.dir?Math.PI:0;x=cx(s)+(sel.dir?9:-9);v=0;fuel=100;// Safe start: keep every AI vehicle well clear of the player's spawn point.
+ try{initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(audioError){console.warn('Audio unavailable; continuing without audio.',audioError)}
+ if(me)S.remove(me);
+ try{me=vehicle(sel.car,'#e9e9e9');if(!me)throw new Error('Selected vehicle returned empty');S.add(me)}
+ catch(modelError){console.error('Selected vehicle failed; loading independent safe sedan:',modelError);me=buildSafeSedan();S.add(me)}
+ try{addPlayerDetails(me)}catch(detailError){console.warn('Optional cockpit details unavailable.',detailError)}
+ s=sel.dir?L-30:30;a=sel.dir?Math.PI:0;x=cx(s)+(sel.dir?9:-9);v=0;fuel=100;// Safe start: keep every AI vehicle well clear of the player's spawn point.
 for(let i=0;i<traffic.length;i++){
  const c=traffic[i];
  const delta=Math.abs(c.s-s), wrapped=Math.min(delta,L-delta);
