@@ -50,6 +50,9 @@ h1{margin:0;font-size:30px;border:3px solid #fff;border-radius:8px;padding:6px 2
 @media(max-width:600px){#navMap{width:104px;height:104px}#routeCard{left:calc(124px + env(safe-area-inset-left,0px));font-size:11px;padding:6px 9px}#wheelControl{width:112px;height:112px;border-width:8px;bottom:calc(20px + env(safe-area-inset-bottom,0px))}#wheelControl span{font-size:68px}#limitCard{bottom:calc(145px + env(safe-area-inset-bottom,0px))}#b{right:calc(88px + env(safe-area-inset-right,0px));width:68px;height:106px}#g{width:68px;height:142px}#quickControls{bottom:calc(172px + env(safe-area-inset-bottom,0px))}#tools{max-width:calc(100vw - 130px);top:calc(126px + env(safe-area-inset-top,0px))}#tools button{font-size:10px}}
 @media(orientation:landscape) and (max-height:500px){#navMap{width:92px;height:92px}#wheelControl{width:96px;height:96px;left:calc(12px + env(safe-area-inset-left,0px))}#wheelControl span{font-size:60px}#routeCard{left:116px}#hud{bottom:8px}#limitCard{display:none}#b,#g{height:92px}}
 
+
+/* iOS Safari: prevent double-tap and gesture zoom while driving */
+html,body,canvas,#ui,#ui *{touch-action:none!important;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 </style></head><body>
 <div id="ui" hidden><div id="sign"></div>
 <canvas id="navMap" width="284" height="284"></canvas>
@@ -493,4 +496,20 @@ function loop(t){
  if(me.userData.dashboard)me.userData.dashboard.visible=view===3;
  envUpdate();sky.position.copy(C.position);sun.position.set(x+40,60,-s+25);sun.target.position.set(x,0,-s);R.render(S,C)}
 requestAnimationFrame(loop);
+
+/* Prevent Safari double-tap / pinch zoom from locking the game viewport. */
+(function(){
+ let lastTouchEnd=0;
+ const stopZoom=e=>{if(on)e.preventDefault()};
+ document.addEventListener('gesturestart',stopZoom,{passive:false,capture:true});
+ document.addEventListener('gesturechange',stopZoom,{passive:false,capture:true});
+ document.addEventListener('gestureend',stopZoom,{passive:false,capture:true});
+ document.addEventListener('dblclick',stopZoom,{passive:false,capture:true});
+ document.addEventListener('touchend',e=>{
+   if(!on)return;
+   const now=Date.now();
+   if(now-lastTouchEnd<360)e.preventDefault();
+   lastTouchEnd=now;
+ },{passive:false,capture:true});
+})();
 </script></body></html>
