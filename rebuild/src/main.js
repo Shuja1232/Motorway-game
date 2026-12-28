@@ -34,14 +34,24 @@ const route = new THREE.CatmullRomCurve3([
  new THREE.Vector3(-82,28,-1460),new THREE.Vector3(-110,38,-1740),new THREE.Vector3(-45,24,-2040),
  new THREE.Vector3(25,13,-2340),new THREE.Vector3(0,8,-2640)
 ],false,'centripetal');
-const routeLength = route.getLength();
+// Pre-sample the spline once. Repeated CatmullRom getPointAt calls during
+// scene construction were expensive on mobile Safari and could look like a hang.
+const ROUTE_SAMPLES = 520;
+const routeFrames = [];
+for (let i=0;i<=ROUTE_SAMPLES;i++) {
+ const t=i/ROUTE_SAMPLES;
+ routeFrames.push(route.getPointAt(t));
+}
+const routeLength = routeFrames.reduce((sum,p,i)=>i?sum+p.distanceTo(routeFrames[i-1]):0,0);
 function frameAt(t) {
- const p=route.getPointAt(THREE.MathUtils.clamp(t,0,1));
- const tangent=route.getTangentAt(THREE.MathUtils.clamp(t,0.999));
+ const u=THREE.MathUtils.clamp(t,0,1)*ROUTE_SAMPLES;
+ const i=Math.min(ROUTE_SAMPLES-1,Math.floor(u)), f=u-i;
+ const p=routeFrames[i].clone().lerp(routeFrames[i+1],f);
+ const tangent=routeFrames[i+1].clone().sub(routeFrames[i]).normalize();
  const right=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
  return {p,tangent,right};
 }
-function ribbon(offset,width,yOffset,material,segments=1100) {
+function ribbon(offset,width,yOffset,material,segments=520) {
  const positions=[],indices=[],uv=[];
  for(let i=0;i<=segments;i++){
   const t=i/segments,{p,right}=frameAt(t);
@@ -94,17 +104,17 @@ for(let side of [-1,1]) for(let i=0;i<22;i++){
 }
 // Roadside guardrails, posts and reflectors.
 for(const side of [-1,1]){
- for(let i=0;i<=420;i++){
-  const t=i/421,{p,right}=frameAt(t);
+ for(let i=0;i<=210;i++){
+  const t=i/211,{p,right}=frameAt(t);
   const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,6.2),concrete);
   rail.position.copy(p).addScaledVector(right,side*17.4);rail.position.y+=1.05;scene.add(rail);
-  if(i%3===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.05,.18),concrete);post.position.copy(p).addScaledVector(right,side*17.4);post.y+=.55;scene.add(post);}
+  if(i%3===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.05,.18),concrete);post.position.copy(p).addScaledVector(right,side*17.4);post.position.y+=.55;scene.add(post);}
  }
 }
 // Trees and scrub clustered away from the safety shoulder.
 let seed=731;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const treeTrunk=mat(0x554634), foliage=[mat(0x465b3c),mat(0x617247),mat(0x788052)];
-for(let i=0;i<260;i++){
+for(let i=0;i<140;i++){
  const t=.015+rand()*.97,{p,right}=frameAt(t),side=rand()<.5?-1:1,dist=27+rand()*105;
  const base=p.clone().addScaledVector(right,side*dist);base.y=terrainHeight(base.x,base.z);
  const h=3+rand()*7;
@@ -183,7 +193,7 @@ function animate(){
   const steerTarget=(input.left?-1:0)+(input.right?1:0);
   steer+=(steerTarget-steer)*Math.min(1,dt*4);
   progress=(progress+speed/3.6*dt/routeLength)%0.985;
-  const {p,tangent,right}=frameAt(progress),look=route.getPointAt(Math.min(.999,progress+.006));
+  const {p,tangent,right}=frameAt(progress),look=frameAt(Math.min(.999,progress+.006)).p;
   const lateral=steer*1.6;
   camera.position.copy(p).addScaledVector(right,lateral);camera.position.y+=2.05;
   camera.lookAt(look.x+lateral*.7,look.y+1.5,look.z);
