@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="M2 Safar — an immersive Pakistani motorway driving simulator.">
+  <title>M2 Safar — Salt Range Drive</title>
+  <script type="module" crossorigin src="./assets/index-CoYBvred.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-B7o_TToS.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" aria-label="M2 Safar first-person motorway driving scene"></canvas>
+    <header class="topbar">
+      <div class="brand">M2 SAFAR <small>LAHORE — ISLAMABAD • SALT RANGE</small></div>
+      <button id="pause" class="icon-button" aria-label="Pause">Ⅱ</button>
+    </header>
+    <section class="hud" aria-live="polite">
+      <span id="speed">0</span><small> km/h</small>
+      <span id="gear">D</span>
+    </section>
+    <div class="controls">
+      <div class="steer">
+        <button data-control="left" aria-label="Steer left">◀</button>
+        <button data-control="right" aria-label="Steer right">▶</button>
+      </div>
+      <div class="pedals">
+        <button data-control="brake" class="brake">BRAKE</button>
+        <button data-control="throttle" class="throttle">ACCEL</button>
+      </div>
+    </div>
+    <div id="notice" class="notice">Salt Range • First-person driving preview</div>
+    <div id="pausePanel" class="pause-panel" hidden>
+      <h2>M2 SAFAR</h2>
+      <p>Drive paused</p>
+      <button id="resume">Resume driving</button>
+    </div>
+  </main>
+</body>
+</html>
