@@ -1,0 +1,88 @@
+# STRADA → M2 Safar: Pakistan motorway conversion
+
+This branch is the isolated conversion workspace for M2 Safar. The existing `main`, `rebuild`, and backup branches remain untouched.
+
+## Product target
+
+A full-length, immersive Pakistani motorway journey that preserves the STRADA source game's visual quality, vehicle simulation, camera system, weather, traffic, touch controls, adaptive graphics and streamed-world architecture. The first player vehicle target is a Toyota Corolla GLi 2018.
+
+This is not a reskin-only exercise. Route geometry, terrain, water, bridges, roadside assets, signs, service areas, traffic fleet, vehicle data and driving calibration must be adapted as one coherent world.
+
+## Source and licence
+
+- Upstream source: https://github.com/Leonxlnx/Strada
+- Upstream game: https://strada-passo-sera.lexn8.chatgpt.site/
+- Upstream source is MIT licensed. Preserve the upstream copyright and permission notice in substantial copies or distributions.
+- Preserve the separate Three.js and QR-code licence notices.
+- Do not copy external film/music tracks or private multiplayer host credentials.
+- Keep an upstream attribution and asset/licence inventory in this repository.
+
+## Preserve from STRADA
+
+- Three.js renderer, lighting, reflections, weather and fidelity profiles.
+- Chunked landscape worker / streaming approach.
+- Road and terrain sampling architecture.
+- 120 Hz vehicle simulation, chassis, suspension, tyre grip, damage and contact handling.
+- Traffic simulation, cameras, cockpit/instrument rendering, touch controls, audio and settings.
+- Existing mobile graphics budgets and adaptive resolution. Do not silently lower the visual target to make a conversion appear complete.
+
+## Pakistan world requirements
+
+### Route and geography
+
+Build a surveyed, route-data-driven M-2 corridor from Lahore to Islamabad. Do not invent river crossings or landmark positions. Record source, coordinates, chainage, elevation and confidence for every major feature.
+
+Include the actual motorway corridor's changing landscapes: Lahore-side plains and agricultural land; river and drainage crossings where verified; bridges and interchanges; Sukheki and Bhera areas; the Salt Range climb, cuttings and tunnels; Kallar Kahar and its lake landscape; Balkasar / Chakri corridor; Soan River crossing and Islamabad approach where verified.
+
+Use elevation data and mapped road alignment to create real grades, curves, embankments, cuttings, viaducts, underpasses and tunnels. The road surface, terrain, bridges, banks and water must meet without floating edges or visible seams.
+
+### Rivers, lakes and water
+
+Water is a first-class environment system, not a blue plane. Build verified rivers, streams, nullahs, lakes and seasonal channels with banks, depth, flow direction, shoreline terrain, bridge piers, reflections and water-level transitions. Do not label a stream as a major river. The Ravi, Soan and Kallar Kahar Lake are initial research targets; verify the exact M-2 crossing geometry and route relationship before placement.
+
+### Motorway facilities and roadside life
+
+- Realistic M-Tag / toll plazas, interchanges, lane gantries and Pakistani motorway signs.
+- Service/rest areas with parking, fuel stations, restaurant buildings, washrooms, lighting, canopies, landscaped islands and access roads.
+- Emergency bays, police / motorway patrol presence, SOS signage, kilometer markers, speed limits and direction boards.
+- Pakistani trucks, buses, trailers, vans, SUVs, sedans and motorcycles where legally/physically appropriate for the route.
+- Agricultural fields, villages in the distance, trees, power lines, rocky slopes, road cuttings, retaining walls, fences and guardrails.
+
+Facilities should be placed at verified real locations where possible. Clearly mark any fictional filler facilities as fictional until surveyed.
+
+## Vehicle and gameplay target
+
+- First player vehicle: Toyota Corolla GLi 2018, with a proper exterior, interior, cockpit instruments, mirrors, lights and wheel geometry.
+- Calibrate acceleration, braking, steering ratio, suspension, tyres, mass, gears and engine response against plausible GLi specifications and real-world behaviour.
+- Retain STRADA's camera views, traffic, damage, weather, day/night, sound and touch-control options.
+- Add a full motorway trip mode with route progress, next facility, distance remaining, speed limits and optional navigation.
+- iPad/iPhone landscape controls must support multi-touch, cancellation/release safety, resize and orientation changes.
+
+## Implementation gates
+
+1. **Source audit and clean import** — map upstream modules, generated assets, build pipeline and licence inventory. Do not rewrite the engine before understanding dependencies.
+2. **Runnable upstream baseline** — import/build the unmodified upstream game on this isolated branch and verify its local and GitHub Pages build. Preserve the original baseline commit.
+3. **Pakistan route data** — establish sourced alignment, elevation, landmarks, water crossings and facilities; add route verification tests.
+4. **One representative M-2 vertical slice** — implement a coherent section with plains-to-hills transition, one verified water crossing, one bridge, one service area, signs and traffic. Preserve STRADA fidelity and driving feel.
+5. **Corolla GLi integration** — add model, cockpit, sound/vehicle data and calibration; test all cameras and controls.
+6. **Expand the full M-2** — add the remaining verified corridor, facilities, traffic variety and weather/night variants.
+7. **Mobile performance and QA** — measure on the user's iPad/iPhone. A successful desktop build is not proof of mobile performance.
+
+## Acceptance criteria
+
+- Upstream baseline remains reproducible.
+- Build and upstream tests pass after each meaningful migration.
+- No missing assets, broken imports, route discontinuities, floating bridge decks, disconnected water banks or unverified landmark claims.
+- Touch controls never stick after pointer cancellation, tab switching or device rotation.
+- Graphics profiles remain available; adaptive resolution is used for performance rather than deleting detail.
+- Real device frame rate, loading time and memory are measured before declaring the iPad version complete.
+- Main M2 Safar game is not replaced until the user approves a tested conversion.
+
+## Current status
+
+- [x] Created isolated `strada-pakistan` branch from the current `main`.
+- [x] Confirmed upstream MIT and separate Three.js licence notices.
+- [x] Audited upstream route, terrain, landscape streaming, renderer, fidelity profiles, chassis and vehicle simulation entry points.
+- [ ] Import the complete upstream source and original assets.
+- [ ] Build and verify an unmodified upstream baseline in this repository.
+- [ ] Research and encode the real M-2 route and water crossings.
