@@ -86,23 +86,28 @@ export function direction(d,target=new Vector3()){
   const p=sampleM2(station(d),0)
   return target.set(p.direction.x,grade(d),p.direction.z).normalize()
 }
-// Direction-aware helpers keep opposing traffic on its own surveyed carriageway.
-export function headingForTravel(d,sign=1){
-  return sampleM2Travel(station(d),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore').heading
+// Both carriageways share the same Lahore-to-Islamabad chainage. Opposing
+// traffic moves toward decreasing chainage on carriageway 1; do not reverse
+// the station as well, or it would appear at the wrong end of the survey.
+function trafficSample(d,sign=1){
+  const p=sampleM2(station(d),sign>0?0:1)
+  if(sign>0)return p
+  return {...p,direction:{x:-p.direction.x,z:-p.direction.z},heading:Math.atan2(-p.direction.x,p.direction.z)}
 }
+export function headingForTravel(d,sign=1){return trafficSample(d,sign).heading}
 export function roadPointForTravel(d,l=0,h=0,target=new Vector3(),sign=1){
-  const p=sampleM2Travel(station(d),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore')
+  const p=trafficSample(d,sign)
   const rightX=-p.direction.z,rightZ=p.direction.x
   const bankAngle=bankForTravel(d,sign)
   return target.set(p.x+rightX*l,p.y+h+l*bankAngle,p.z+rightZ*l)
 }
 export function gradeForTravel(d,sign=1){
-  const a=sampleM2Travel(station(d-2),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore').y
-  const b=sampleM2Travel(station(d+2),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore').y
-  return (b-a)/4
+  const a=sampleM2(station(d-2),sign>0?0:1).y
+  const b=sampleM2(station(d+2),sign>0?0:1).y
+  return sign*(b-a)/4
 }
 export function curveForTravel(d,sign=1){
-  const a=headingForTravel(d-3,sign),b=headingForTravel(d+3,sign)
+  const a=trafficSample(d-3,sign).heading,b=trafficSample(d+3,sign).heading
   return angleDelta(b,a)/6
 }
 export function bankForTravel(d,sign=1){
