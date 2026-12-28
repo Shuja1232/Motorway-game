@@ -22,6 +22,11 @@ import {AudioDirector,tracks} from './audio.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
+if(M2_ROUTE){
+  document.title='STRADA — Pakistan M-2'
+  const routeLabel=document.querySelector('.routeName')
+  if(routeLabel)routeLabel.textContent='Pakistan M-2'
+}
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey=M2_ROUTE?'strada-pakistan-1':'strada-passo-sera-1'
