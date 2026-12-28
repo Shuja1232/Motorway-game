@@ -9,7 +9,7 @@ import {signAt} from './sign-sites.js'
 import {erect,finishKit} from './placards.js'
 import {cuts} from './scatter.js'
 import {tunnelLampColors} from './tunnels-light.js'
-import {M2_SURVEY_LENGTH} from './m2-route.js'
+import {M2_SURVEY_LENGTH,sampleM2Pair} from './m2-route.js'
 import {M2_ROAD_STEP,buildM2RoadChunk} from './m2-road.js'
 import {createM2RoadGeometries} from './m2-road-three.js'
 import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp,M2_ROUTE} from './route.js'
@@ -218,6 +218,8 @@ function m2RoadData(start){
   const data=[]
   const terrain=m2TerrainData(start)
   if(terrain)data.push(terrain)
+  const median=m2MedianData(start,end)
+  if(median)data.push(median)
   for(const carriageway of [0,1]){
     const packet=buildM2RoadChunk(carriageway,start,end,M2_ROAD_STEP,false)
     const {road,paint}=createM2RoadGeometries(packet)
@@ -235,6 +237,17 @@ function m2RoadData(start){
     road.dispose()
   }
   return data
+}
+
+function m2MedianData(start,end){
+  const median=new Batch()
+  for(let d=start;d<end;d+=10){
+    const [a,b]=sampleM2Pair(d+5)
+    const center=new V((a.x+b.x)*.5,(a.y+b.y)*.5+.39,(a.z+b.z)*.5)
+    median.box(center,.48,.78,10.15,heading(d+5),concrete)
+  }
+  const packet=median.packet()
+  return packet?{name:'hard',packet:{...packet,far:packet.index.length}}:null
 }
 
 function m2TerrainData(start){
