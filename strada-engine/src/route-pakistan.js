@@ -132,7 +132,7 @@ export function terrainHeight(d,l){
 }
 export function groundPoint(d,l,h=0){
   const p=sidePoint(d,l)
-  p.y=terrainHeight(d,l)+h
+  // Keep the terrain just below the asphalt and shoulders to avoid z-fighting.\n  p.y=terrainHeight(d,l)-.35+h
   return p
 }
 export function tunnelShade(){return 0}
