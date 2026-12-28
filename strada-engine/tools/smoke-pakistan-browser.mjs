@@ -3,7 +3,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {chromium} from 'playwright'
 
 const origin='http://127.0.0.1:4173'
-const server=spawn('npx',['vite','preview','--host','127.0.0.1','--port','4173','--strictPort'],{
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{
   cwd:process.cwd(),
   env:{...process.env,STRADA_ROUTE:'pakistan'},
   stdio:'ignore'
@@ -22,7 +22,7 @@ try{
 
   browser=await chromium.launch({
     headless:true,
-    args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist']
+    args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']
   })
   const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1})
   const pageErrors=[]
