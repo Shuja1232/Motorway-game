@@ -16,6 +16,7 @@ on:
       - 'strada-engine/src/surface.js'
       - 'strada-engine/tests/m2-route*.test.js'
       - 'strada-engine/tests/m2-road.test.js'
+      - 'strada-engine/tests/route-pakistan.test.js'
       - 'strada-engine/data/pakistan/m2-route-lines.json'
       - 'strada-engine/data/pakistan/m2-elevation.json'
 
@@ -41,7 +42,7 @@ jobs:
         run: npm ci
       - name: Run M-2 route and road mesh tests
         working-directory: strada-engine
-        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js
+        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js tests/route-pakistan.test.js
       - name: Run full STRADA test suite
         working-directory: strada-engine
         run: npm test
