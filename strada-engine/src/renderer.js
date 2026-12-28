@@ -164,7 +164,7 @@ export class Renderer {
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
-    this.scene.add(crinale.root,lampGlass.root)
+    this.scene.add(crinale.root,lampGlass.root)\n    if(M2_ROUTE)crinale.root.visible=false
     this.forte=forte
     this.wings=wings
     this.porto=porto
@@ -174,7 +174,7 @@ export class Renderer {
     this.cascade=cascade
     this.observatory=observatory
     this.timing=timing
-    this.scene.add(observatory.root,timing.root)
+    this.scene.add(observatory.root,timing.root)\n    if(M2_ROUTE)observatory.root.visible=false
     basin.root.add(forte.root,wings.root,porto.root)
     this.stella=stella
     this.funivia=funivia
@@ -184,7 +184,7 @@ export class Renderer {
     this.basin=basin
     basin.crossings=bridges.root
     this.cockpit=cockpit
-    this.scene.add(villages.root,bridges.root,basin.root,cockpit.root,tunnels.root,funivia.root,stella.root)
+    this.scene.add(villages.root,bridges.root,basin.root,cockpit.root,tunnels.root,funivia.root,stella.root)\n    if(M2_ROUTE){\n      villages.root.visible=false\n      bridges.root.visible=false\n      basin.root.visible=false\n      tunnels.root.visible=false\n      funivia.root.visible=false\n      stella.root.visible=false\n    }
     this.materials=surfaceMaterials(this.u)
     this.nature=new Nature(habitat,this.u,this.landscape,relief,strata,bankBeds)
     this.nature.view=this.view
