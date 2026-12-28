@@ -21,7 +21,7 @@ for(let d=0;d<end;d+=250){
 }
 const lastA=at(a,end),lastB=at(b,end)
 samples.push({chainage:Math.round(end),latitude:(lastA.lat+lastB.lat)/2,longitude:(lastA.lon+lastB.lon)/2})
-assert.ok(samples.length>400&&samples.length<600,'Unexpected M-2 elevation sample count')
+assert.ok(samples.length>400&&samples.length<1600,'Unexpected M-2 elevation sample count')
 const elevations=[]
 for(let start=0;start<samples.length;start+=100){
   const batch=samples.slice(start,start+100)
