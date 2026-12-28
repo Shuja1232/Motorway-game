@@ -5,6 +5,10 @@ import {chromium} from 'playwright'
 const origin='http://127.0.0.1:4173'
 let stage='starting preview server'
 let browser
+let page
+const pageErrors=[]
+const consoleErrors=[]
+const requestFailures=[]
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{
   cwd:process.cwd(),
   env:{...process.env,STRADA_ROUTE:'pakistan'},
@@ -34,9 +38,10 @@ try{
     headless:true,
     args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']
   })
-  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1})
-  const pageErrors=[]
+  page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1})
   page.on('pageerror',error=>pageErrors.push(error.message))
+  page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text())})
+  page.on('requestfailed',request=>requestFailures.push({url:request.url(),error:request.failure()?.errorText}))
 
   stage='loading page'
   await page.goto(origin,{waitUntil:'domcontentloaded',timeout:30000})
@@ -72,7 +77,12 @@ try{
   await page.screenshot({path:'./pakistan-smoke.png',timeout:30000})
   console.log('Pakistan browser smoke test passed:',JSON.stringify(state))
 }catch(error){
+  let diagnostic=null
+  if(page){
+    try{diagnostic=await page.evaluate(()=>({title:document.title,routeLabel:document.querySelector('.routeName')?.textContent,loadMessage:document.getElementById('loadMessage')?.textContent,loaderHidden:document.getElementById('loader')?.hidden,canvas:document.getElementById('world')?{width:document.getElementById('world').width,height:document.getElementById('world').height}:null}))}catch{}
+  }
   console.error('Pakistan browser smoke failed at',stage,error)
+  console.error('Browser diagnostic:',JSON.stringify({diagnostic,pageErrors,consoleErrors:consoleErrors.slice(-20),requestFailures:requestFailures.slice(-20)}))
   throw error
 }finally{
   clearTimeout(hardStop)
