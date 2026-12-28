@@ -5,7 +5,6 @@ on:
   push:
     branches: [strada-pakistan]
     paths:
-      - '.github/workflows/survey-m2.yml'
       - 'strada-engine/tools/fetch-m2-osm.mjs'
       - 'strada-engine/tools/build-m2-route.mjs'
       - 'strada-engine/tools/fetch-m2-elevation.mjs'
