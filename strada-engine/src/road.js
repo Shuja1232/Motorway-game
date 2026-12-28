@@ -216,7 +216,7 @@ function m2RoadData(start){
   if(start<0||start>=M2_SURVEY_LENGTH)return []
   const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
   const data=[]
-  for(const carriageway of [0,1]){
+  const terrain=m2TerrainData(start)\n  if(terrain)data.push(terrain)\n  for(const carriageway of [0,1]){
     const packet=buildM2RoadChunk(carriageway,start,end,M2_ROAD_STEP,false)
     const {road,paint}=createM2RoadGeometries(packet)
     paint?.dispose()
@@ -233,6 +233,21 @@ function m2RoadData(start){
     road.dispose()
   }
   return data
+}
+
+function m2TerrainData(start){
+  if(start<0||start>=M2_SURVEY_LENGTH)return null
+  const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
+  const terrain=new Batch()
+  const offsets=[]
+  for(let l=-220;l<=220;l+=10)offsets.push(l)
+  strip(terrain,offsets,start,end,10,(d,l)=>{
+    const p=groundPoint(d,l)
+    terrain.tone.push(0,0,0)
+    return p
+  })
+  const packet=terrain.packet()
+  return packet?{name:'hill',packet}:null
 }
 
 export function roadData(start){
