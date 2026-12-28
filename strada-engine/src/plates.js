@@ -1,6 +1,7 @@
 // The owner's Photo mode captures. Keep two decoded frames, never a pile of
 // full-screen textures. The game starts the instant WebGL is ready.
 import {asset} from './asset.js'
+import {M2_ROUTE} from './route.js'
 export const plates=[
   [2,'Starting grid','Lago di Sera',.47],
   [8,'Verona Falco R','Passo delle Aquile',.73],
@@ -12,7 +13,7 @@ export const plates=[
   [4,'Verona Corsa 6S','Passo delle Aquile',.57],
   [9,'Verona Falco R','Passo delle Aquile',.51]
 ]
-const key='strada-passo-sera-plates'
+const key=M2_ROUTE?'strada-pakistan-plates':'strada-passo-sera-plates'
 export function showPlates(loader){
   const frames=loader.querySelectorAll('.plate')
   const note=loader.querySelector('.photoNote')
