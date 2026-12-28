@@ -1,5 +1,8 @@
 import {Vector3,MathUtils} from 'three'
 import {M2_SURVEY_LENGTH,sampleM2,sampleM2Travel} from './m2-route.js'
+import serviceAreaData from '../data/pakistan/m2-service-areas.json' with {type:'json'}
+
+export const M2_SERVICE_AREAS=serviceAreaData.serviceAreas
 
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
