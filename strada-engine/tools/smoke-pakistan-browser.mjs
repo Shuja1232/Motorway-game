@@ -42,7 +42,7 @@ try{
       readyMessage:document.getElementById('loadMessage')?.textContent,
       canvasWidth:canvas?.width||0,
       canvasHeight:canvas?.height||0,
-      loadingPhotoNoteHidden:document.querySelector('.photoNote')?.hidden===true
+      loadingPhotoNoteHidden:document.querySelector('.photoNote')?.hidden===true&&getComputedStyle(document.querySelector('.photoNote')).display==='none'
     }
   })
   if(state.routeLabel!=='Pakistan M-2')throw new Error('Pakistan route label was not applied')
