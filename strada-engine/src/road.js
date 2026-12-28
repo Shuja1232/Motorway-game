@@ -217,7 +217,7 @@ function m2RoadData(start){
   const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
   const data=[]
   for(const carriageway of [0,1]){
-    const packet=buildM2RoadChunk(carriageway,start,end,M2_ROAD_STEP)
+    const packet=buildM2RoadChunk(carriageway,start,end,M2_ROAD_STEP,false)
     const {road,paint}=createM2RoadGeometries(packet)
     paint?.dispose()
     data.push({name:'road',packet:{
@@ -339,7 +339,7 @@ export function corridorM2Pair(start,materials,step=M2_ROAD_STEP){
   const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
   const material=materials.m2Road||materials.road
   for(const carriageway of [0,1]){
-    const packet=buildM2RoadChunk(carriageway,start,end,step)
+    const packet=buildM2RoadChunk(carriageway,start,end,step,false)
     const {road,paint}=createM2RoadGeometries(packet)
     paint?.dispose()
     const mesh=new T.Mesh(road,material)
