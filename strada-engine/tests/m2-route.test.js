@@ -24,3 +24,19 @@ test('M-2 survey compiler preserves two connected carriageways',async()=>{
   assert.ok(data.endpointSeparationMetres.farEnd<150)
   assert.ok(data.notes.some(note=>note.includes('not the full Lahore–Islamabad')))
 })
+
+test('Copernicus DEM profile covers the surveyed M-2 segment',async()=>{
+  const data=JSON.parse(await readFile(new URL('../data/pakistan/m2-elevation.json',import.meta.url),'utf8'))
+  assert.equal(data.schema,'strada-pakistan.m2-elevation.v1')
+  assert.equal(data.demResolutionMetres,90)
+  assert.ok(data.points.length>400)
+  assert.ok(data.coverageMetres>100000)
+  assert.ok(data.maxElevationMetres>data.minElevationMetres)
+  let previous=-1
+  for(const [chainage,elevation,lat,lon] of data.points){
+    assert.ok(chainage>previous)
+    assert.ok(Number.isFinite(elevation)&&elevation>-100&&elevation<5000)
+    assert.ok(lat>31&&lat<33&&lon>73&&lon<75)
+    previous=chainage
+  }
+})
