@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {M2_SURVEY_LENGTH,sampleM2} from '../src/m2-route.js'
-import {buildM2Road,buildM2RoadPair,M2_LANE_WIDTH,M2_LANES} from '../src/m2-road.js'
+import {buildM2Road,buildM2RoadPair,buildM2RoadChunk,M2_LANE_WIDTH,M2_LANES} from '../src/m2-road.js'
 
 test('M-2 road builder creates a continuous surveyed three-lane surface',()=>{
   const road=buildM2Road(0,50)
@@ -36,4 +36,16 @@ test('M-2 pair builder preserves two separate directions',()=>{
 test('M-2 road builder rejects invalid carriageways and sampling steps',()=>{
   assert.throws(()=>buildM2Road(2),/carriageway/)
   assert.throws(()=>buildM2Road(0,1),/step/)
+})
+
+test('M-2 road chunks stay inside requested stations for renderer streaming',()=>{
+  const start=800,end=880
+  const road=buildM2RoadChunk(0,start,end,10)
+  assert.equal(road.startStation,start)
+  assert.equal(road.endStation,end)
+  assert.equal(road.lengthMetres,80)
+  assert.equal(road.stations[0],start)
+  assert.equal(road.stations.at(-1),end)
+  assert.equal(road.stations.length,9)
+  assert.throws(()=>buildM2RoadChunk(0,900,800),/chunk stations/)
 })
