@@ -107,7 +107,7 @@ function plan(s){
     let target=min(t.desired+variation,gentle,ranges(t.d,towns,28)?16.9:26.7)
     let lane=2.033+.103*sin(t.phase+t.d*.0231)
     for(const lead of list){
-      if(lead===t||!lead.active)continue
+      if(lead===t||!lead.active||(M2_ROUTE&&lead.sign!==direction))continue
       const gap=(lead.d-t.d)*direction
       if(gap<=0||gap>82)continue
       const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
@@ -164,7 +164,7 @@ function passCandidate(s,blocked,grip){
   if(gain<6.4||free>766||s.l<1.3)return null
   if(ranges(s.d,towns,252)&&!blocked.wrecked)return null
   for(const t of s.traffic){
-    if(!t.active||t.sign>0||t===blocked)continue
+    if(M2_ROUTE||!t.active||t.sign>0||t===blocked)continue
     const gap=t.d-s.d
     if(gap>-15&&gap<free)return null
   }
@@ -177,7 +177,7 @@ function cruisePlan(s){
   let blocked=null
   for(const car of s.nearby){
     const gap=car.d-s.d
-    if(gap>0&&gap<88&&abs(car.l-MIN_LANE)<2.36&&(car.sign===1||car.wrecked)){
+    if(gap>0&&gap<88&&abs(car.l-MIN_LANE)<2.36&&(car.sign===1||(!M2_ROUTE&&car.wrecked))){
       if(!blocked||gap<blocked.d-s.d)blocked=car
     }
   }
