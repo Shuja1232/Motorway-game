@@ -128,7 +128,11 @@ export function terrainHeight(d,l){
   const edge=Math.max(0,Math.abs(l)-PAVE)
   const rough=noise(station(d)*.0017,l*.018)
   const rise=smooth(0,4,edge)*(.3+Math.max(0,edge-4)*.045+rough*1.35)
-  return altitude(d)+bank(d)*clamp(l,-80,80)+rise
+  // The DEM profile climbs through the Salt Range near the Kallar Kahar
+  // sector. Shape the adjoining cut slopes into broader dry hills there.
+  const saltRange=smooth(205000,225000,station(d))*(1-smooth(260000,280000,station(d)))
+  const ridge=saltRange*smooth(25,190,edge)*(18+edge*.28)*(.72+rough*.28)
+  return altitude(d)+bank(d)*clamp(l,-80,80)+rise+ridge
 }
 export function groundPoint(d,l,h=0){
   const p=sidePoint(d,l)
