@@ -1,5 +1,5 @@
 import {Vector3,MathUtils} from 'three'
-import {M2_SURVEY_LENGTH,sampleM2} from './m2-route.js'
+import {M2_SURVEY_LENGTH,sampleM2,sampleM2Travel} from './m2-route.js'
 
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
@@ -85,6 +85,28 @@ export function roadPoint(d,l=0,h=0,target=new Vector3()){
 export function direction(d,target=new Vector3()){
   const p=sampleM2(station(d),0)
   return target.set(p.direction.x,grade(d),p.direction.z).normalize()
+}
+// Direction-aware helpers keep opposing traffic on its own surveyed carriageway.
+export function headingForTravel(d,sign=1){
+  return sampleM2Travel(station(d),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore').heading
+}
+export function roadPointForTravel(d,l=0,h=0,target=new Vector3(),sign=1){
+  const p=sampleM2Travel(station(d),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore')
+  const rightX=-p.direction.z,rightZ=p.direction.x
+  const bankAngle=bankForTravel(d,sign)
+  return target.set(p.x+rightX*l,p.y+h+l*bankAngle,p.z+rightZ*l)
+}
+export function gradeForTravel(d,sign=1){
+  const a=sampleM2Travel(station(d-2),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore').y
+  const b=sampleM2Travel(station(d+2),sign>0?0:1,sign>0?'lahore-islamabad':'islamabad-lahore').y
+  return (b-a)/4
+}
+export function curveForTravel(d,sign=1){
+  const a=headingForTravel(d-3,sign),b=headingForTravel(d+3,sign)
+  return angleDelta(b,a)/6
+}
+export function bankForTravel(d,sign=1){
+  return clamp(-curveForTravel(d,sign)*.72,-.065,.065)
 }
 export function sidePoint(d,l,h=0,target=new Vector3()){
   return roadPoint(d,l,h,target)
