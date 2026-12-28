@@ -2,6 +2,11 @@ name: Survey Pakistan M-2 from OpenStreetMap
 
 on:
   workflow_dispatch:
+  push:
+    branches: [strada-pakistan]
+    paths:
+      - '.github/workflows/survey-m2.yml'
+      - 'strada-engine/tools/fetch-m2-osm.mjs'
 
 permissions:
   contents: write
