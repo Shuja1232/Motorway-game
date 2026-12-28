@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><base href="../"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>M2 Safar V2.3 - Pakistan Motorway Simulator</title>
+<title>M2 Safar V2.5 - Pakistan Motorway Simulator</title>
 <meta name="claude:search" content="A 3D driving game on a motorway between Lahore and Islamabad. You pick a car and direction, steer with touch or keyboard, pass traffic, and stop at service areas for fuel. Green motorway signs, hills and a village interchange.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e6;font:600 15px system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -59,7 +59,7 @@ h1{margin:0;font-size:30px;border:3px solid #fff;border-radius:8px;padding:6px 2
 <div id="hud"><div id="spd">0</div><div id="info"></div></div>
 <div id="tools"><button id="cam">Camera</button><button id="horn">Horn</button><button id="lights">Lights: Off</button><button id="sound">Sound: On</button><button id="turn">U-turn</button><button id="weather">Rain: Off</button><button id="time">Day</button><button id="home">Menu</button></div><div id="quickControls"><button id="quickHorn" aria-label="Horn" title="Hold to honk">📢</button><button id="quickLights" aria-label="Headlights" title="Headlights on/off">💡</button></div>
 <button class="p" id="l">◀</button><button class="p" id="r">▶</button><button class="p" id="b">Brake</button><button class="p" id="g">Gas</button></div>
-<div id="menu"><h1>M2 Safar V2.4</h1><div class="row" id="dir"></div><div class="row" id="car"></div><div class="row" id="q"></div><div style="font-size:12px;opacity:.85">PAKISTAN MOTORWAY SIMULATOR · V2 COCKPIT</div><button id="go" class="on">Safar shuru karo</button></div>
+<div id="menu"><h1>M2 Safar V2.5</h1><div class="row" id="dir"></div><div class="row" id="car"></div><div class="row" id="q"></div><div style="font-size:12px;opacity:.85">PAKISTAN MOTORWAY SIMULATOR · V2 COCKPIT</div><button id="go" class="on">Safar shuru karo</button></div>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/RGBELoader.js"></script>
@@ -217,7 +217,7 @@ function vehicle(type,col){if(realisticTemplate&&type===0)return buildRealisticC
  wheels([-wz,wz]);return safeVehicle()}
 
 // Realistic CC0 sedan model: load asynchronously; keep procedural fallback if offline.
-let me,x,s,a,v,fuel,view=0,on=false,steer=0,lightsOn=false,soundEnabled=true,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
+let me,x,s,a,v,fuel,view=0,on=false,steer=0,wheelInput=0,lightsOn=false,soundEnabled=true,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
 let realisticTemplate=null;
 function buildRealisticCar(){
  const root=new T.Group(), model=realisticTemplate.clone(true);
@@ -262,8 +262,7 @@ carModelLoader.load(CAR_MODEL_URL,gltf=>{
  realisticTemplate.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material.side=T.DoubleSide;o.material.needsUpdate=true}}});
  // Replace only ordinary cars; buses and trucks retain their own silhouettes.
  for(const c of traffic){if(!c.big)c.g=upgradeToRealistic(c.g)}
- // Upgrade ordinary traffic and the player's Sedan with the same loaded 3D model.
- for(const c of traffic){if(!c.big)c.g=upgradeToRealistic(c.g)}
+ // The ordinary traffic fleet is upgraded once; avoid duplicate model replacement and draw calls.
  // If the player started before the model finished downloading, swap it in now.
  if(on && sel.car===0 && me){me=upgradeToRealistic(me)}
  console.info('CC0 3D sedan loaded; player Sedan upgrade applied when selected.');
@@ -360,6 +359,9 @@ function addPlayerDetails(car){
  add(new T.BoxGeometry(.34,.05,.06),trim,0,.71,-.84);
  const wheel=new T.Mesh(new T.TorusGeometry(.29,.045,10,28),dm);wheel.position.set(0,1.02,-.2);dash.add(wheel);car.userData.steeringWheel=wheel;
  const hub=add(new T.CylinderGeometry(.075,.075,.06,16),trim,0,1.02,-.2);hub.rotation.x=Math.PI/2;
+ // Three-spoke steering wheel and twin instrument bezels for a more legible cockpit silhouette.
+ for(const angle of[0,Math.PI*.72,-Math.PI*.72]){const spoke=add(new T.BoxGeometry(.055,.31,.045),trim,0,1.02,-.2);spoke.rotation.z=angle;spoke.position.y+=Math.cos(angle)*.105;spoke.position.x+=Math.sin(angle)*.105}
+ for(const side of[-1,1]){const gauge=add(new T.CylinderGeometry(.105,.105,.035,24),trim,side*.48,.94,-.76);gauge.rotation.x=Math.PI/2;const face=add(new T.CylinderGeometry(.078,.078,.04,24),screen,side*.48,.94,-.785);face.rotation.x=Math.PI/2}
  for(const side of[-1,1]){add(new T.BoxGeometry(.22,.12,.18),dm,side*.66,.91,-.5);add(new T.BoxGeometry(.18,.1,.06),screen,side*.66,.93,-.6)}
  car.add(dash);car.userData.dashboard=dash;
  const lamps=[],targets=[];
@@ -385,12 +387,12 @@ const keys={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b'};
 (function(){
  const wheel=$('wheelControl'),glyph=$('wheelGlyph');let wheelActive=false,wheelAngle=0;
  function wheelMove(ev){if(!wheelActive)return;const r=wheel.getBoundingClientRect(),cx0=r.left+r.width/2,cy0=r.top+r.height/2;
-   const dx=ev.clientX-cx0,dy=ev.clientY-cy0;wheelAngle=Math.max(-1,Math.min(1,dx/(r.width*.34)));
+   const dx=ev.clientX-cx0,dy=ev.clientY-cy0;wheelAngle=Math.max(-1,Math.min(1,dx/(r.width*.34)));wheelInput=wheelAngle;
    K.l=wheelAngle<-.12?1:0;K.r=wheelAngle>.12?1:0;glyph.style.transform='rotate('+Math.round(wheelAngle*145)+'deg)';
  }
  wheel.addEventListener('pointerdown',ev=>{wheelActive=true;wheel.setPointerCapture(ev.pointerId);wheelMove(ev)});
  wheel.addEventListener('pointermove',wheelMove);
- function wheelEnd(){wheelActive=false;K.l=0;K.r=0;wheelAngle=0;glyph.style.transform='rotate(0deg)'}
+ function wheelEnd(){wheelActive=false;K.l=0;K.r=0;wheelInput=0;wheelAngle=0;glyph.style.transform='rotate(0deg)'}
  wheel.addEventListener('pointerup',wheelEnd);wheel.addEventListener('pointercancel',wheelEnd);wheel.addEventListener('lostpointercapture',wheelEnd);
  const map=$('navMap'),ctx=map.getContext('2d');
  window.drawSafarMap=function(){
@@ -463,10 +465,15 @@ let rainy=false,night=false,rain;
 let last=0;
 function loop(t){
   requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05)||0;last=t;if(!me)return;
- if(on){engineSound();if(rainy){const ar=rain.geometry.attributes.position.array;for(let i=0;i<ar.length;i+=3){ar[i+1]-=dt*85;if(ar[i+1]<0){ar[i]=x+(Math.random()-.5)*95;ar[i+1]=rnd(28,58);ar[i+2]=-s+(Math.random()-.5)*150}}rain.geometry.attributes.position.needsUpdate=true;rain.position.set(0,0,0)}steer+=((K.r|0)-(K.l|0)-steer)*Math.min(1,dt*6);
-  if(K.g&&fuel>0)v+=(13-v*.18)*dt;else v-=Math.sign(v)*Math.min(Math.abs(v),1.5*dt);
-  if(K.b){if(v>.3)v-=22*dt;else v=Math.max(v-5*dt,-8)}
-  a+=steer*dt*Math.max(-1,Math.min(1,v/8))*(1.1-Math.min(Math.abs(v),55)/80);
+ if(on){engineSound();if(rainy){const ar=rain.geometry.attributes.position.array;for(let i=0;i<ar.length;i+=3){ar[i+1]-=dt*85;if(ar[i+1]<0){ar[i]=x+(Math.random()-.5)*95;ar[i+1]=rnd(28,58);ar[i+2]=-s+(Math.random()-.5)*150}}rain.geometry.attributes.position.needsUpdate=true;rain.position.set(0,0,0)}const steeringTarget=Math.max(-1,Math.min(1,wheelInput||((K.r|0)-(K.l|0))));
+  steer+=(steeringTarget-steer)*Math.min(1,dt*(Math.abs(steeringTarget)>Math.abs(steer)?7:10));
+  // Simple bicycle-model handling: acceleration, rolling/aerodynamic drag, braking and speed-sensitive steering.
+  if(K.g&&fuel>0&&v<39)v+=3.4*dt;
+  else if(!K.b&&Math.abs(v)>.01)v-=Math.sign(v)*Math.min(Math.abs(v),(.22+v*v*.008)*dt);
+  if(K.b){if(v>0)v=Math.max(0,v-8.5*dt);else v=Math.max(-7,v-2.0*dt)}
+  if(!K.g&&!K.b&&Math.abs(v)<.08)v=0;
+  const maxSteer=.48*(1-.42*Math.min(Math.abs(v)/40,1));
+  a+=(v/2.75)*Math.tan(steer*maxSteer)*dt;
   const old=x-cx(s);x+=Math.sin(a)*v*dt;s=Math.max(0,Math.min(L,s+Math.cos(a)*v*dt));
   let o=x-cx(s);const near=areas.some(q=>Math.abs(s-q[0])<115),lim=near?52:19;
   if(Math.abs(o)>lim){o=Math.sign(o)*lim;v*=1-dt*3}
@@ -479,7 +486,7 @@ function loop(t){
   $('sign').textContent=p?p[1]+' '+(Math.abs(p[0]-s)/1000).toFixed(1)+' km':'Manzil aa gayi, mubarak!';
   $('spd').textContent=Math.round(Math.abs(v)*3.6);$('info').textContent=(v<-.3?'R, ':'')+'km/h, fuel '+Math.round(fuel)+'%'}
  if(typeof drawSafarMap==='function'&&on)drawSafarMap();
- me.position.set(x,0,-s);me.rotation.y=-a;if(me.userData.dashboard)me.userData.dashboard.rotation.y=steer*.12;if(me.userData.steeringWheel)me.userData.steeringWheel.rotation.z=-steer*.72;
+ me.position.set(x,0,-s);me.rotation.y=-a;if(me.userData.dashboard)me.userData.dashboard.rotation.y=steer*.12;if(me.userData.steeringWheel)me.userData.steeringWheel.rotation.z=-steer*1.05;
  const f=Math.sin(a),h=-Math.cos(a);
  if(view===3){C.position.set(x+f*.12,1.28,-s-h*.48);C.lookAt(x+f*35,1.27,-s+h*35);me.visible=true}
  else{const [back,up]=[[9,3.6],[16,7],[-.2,1.9]][view];C.position.set(x-f*back,up,-s-h*back);C.lookAt(x+f*12,1.3,-s+h*12);me.visible=true}
