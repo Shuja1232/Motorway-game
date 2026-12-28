@@ -96,7 +96,7 @@ const output={
   tupleFields:['chainage_m','east_m','north_m','latitude','longitude'],
   carriageways:lines,
   endpointSeparationMetres:{lahore:Math.round(startGap),farEnd:Math.round(endGap)},
-  notes:['Two independently connected carriageways are preserved; they are not averaged into a fictitious centreline.','Survey coverage is limited to the connected OSM ways returned by the source query; it is not the full Lahore–Islamabad M-2 route.','Elevation is intentionally not fabricated; a separate DEM survey is required.']
+  notes:['Two independently connected carriageways are preserved; they are not averaged into a fictitious centreline.','Survey length is derived from connected OSM ways; reconcile with NHMP official chainage before treating it as complete.','Elevation is intentionally not fabricated; a separate DEM survey is required.']
 }
 await writeFile(target,JSON.stringify(output))
 console.log(`Built ${lines.length} carriageways: ${lines.map(x=>x.osmWayCount+' ways / '+Math.round(x.lengthMetres/1000)+' km').join('; ')}. End gaps ${Math.round(startGap)} m / ${Math.round(endGap)} m.`)
