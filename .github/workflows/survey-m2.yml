@@ -36,6 +36,16 @@ jobs:
         run: node strada-engine/tools/build-m2-route.mjs
       - name: Fetch Copernicus DEM elevation profile
         run: node strada-engine/tools/fetch-m2-elevation.mjs
+      - name: Archive surveyed route and elevation data
+        uses: actions/upload-artifact@v4
+        with:
+          name: pakistan-m2-survey-${{ github.run_id }}
+          path: |
+            strada-engine/data/pakistan/m2-osm-ways.json
+            strada-engine/data/pakistan/m2-route-lines.json
+            strada-engine/data/pakistan/m2-elevation.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Install STRADA dependencies
         working-directory: strada-engine
         run: npm ci
