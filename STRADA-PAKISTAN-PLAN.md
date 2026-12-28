@@ -142,3 +142,11 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - The resulting 1,402-point elevation request was rate-limited by Open-Meteo after the first 600 samples (HTTP 429), so the new route/elevation pair has not yet been committed as the active game dataset.
 - Increased DEM retry backoff and added a delay between batches; survey refreshes are now serialized to avoid concurrent duplicate requests.
 - The previous ~119 km dataset remains active until the extended route and matching elevation profile both validate and commit. Official advisory length and OSM chainage still need reconciliation before calling the corridor complete.
+
+
+## Pakistani motorway facilities data
+
+- Added `strada-engine/data/pakistan/m2-service-areas.json` with the five named M-2 service areas: Sukheki, Sial Mor, Bhera, Kallar Kahar and Chakri.
+- Each entry includes an approximate chainage, both carriageway directions, and a gameplay facility target (fuel, parking, restaurants, mosque, washrooms and workshop).
+- Exposed the inventory as `M2_SERVICE_AREAS` from the Pakistan route module and added tests for its order, dual-side coverage and approximate status.
+- These are route-planning anchors, not yet rendered facilities; exact slip-road footprints and current tenant/facility details remain to be verified before modeling.
