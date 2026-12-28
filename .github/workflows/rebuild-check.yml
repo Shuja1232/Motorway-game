@@ -1,4 +1,4 @@
-name: M2 Safar rebuild check
+name: M2 Safar rebuild check and preview publish
 
 on:
   push:
@@ -11,18 +11,46 @@ on:
       - "rebuild/**"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: m2-safar-preview
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: rebuild
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm run build
+      - name: Install dependencies
+        working-directory: rebuild
+        run: npm install
+      - name: Build game
+        working-directory: rebuild
+        run: npm run build
+      - name: Checkout existing Pages site without disturbing its files
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-site
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish preview in its own folder
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p main-site/rebuild-preview
+          rm -rf main-site/rebuild-preview/*
+          cp -R rebuild/dist/. main-site/rebuild-preview/
+          cd main-site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rebuild-preview
+          if git diff --cached --quiet; then
+            echo "Preview is already up to date"
+          else
+            git commit -m "Publish M2 Safar rebuild preview"
+            git push origin HEAD:main
+          fi
