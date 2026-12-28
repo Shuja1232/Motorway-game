@@ -24,7 +24,7 @@ h1{margin:0;font-size:30px;border:3px solid #fff;border-radius:8px;padding:6px 2
 @media (orientation:portrait){#hud{bottom:auto;top:calc(116px + env(safe-area-inset-top,0px))}#l,#r,#g,#b{width:68px}#r{left:calc(90px + env(safe-area-inset-left,0px))}#b{right:calc(90px + env(safe-area-inset-right,0px))}}
 </style></head><body>
 <div id="ui" hidden><div id="sign"></div><div id="hud"><div id="spd">0</div><div id="info"></div></div>
-<div id="tools"><button id="cam">Camera</button><button id="turn">U-turn</button><button id="home">Menu</button></div>
+<div id="tools"><button id="cam">Camera</button><button id="turn">U-turn</button><button id="weather">Rain: Off</button><button id="time">Day</button><button id="home">Menu</button></div>
 <button class="p" id="l">◀</button><button class="p" id="r">▶</button><button class="p" id="b">Brake</button><button class="p" id="g">Gas</button></div>
 <div id="menu"><h1>M2 Safar</h1><div class="row" id="dir"></div><div class="row" id="car"></div><div class="row" id="q"></div><button id="go" class="on">Safar shuru karo</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -129,9 +129,22 @@ $('go').onclick=()=>{R.setPixelRatio(Math.min(devicePixelRatio,[2.5,2,1.3][sel.q
 $('home').onclick=()=>{on=false;$('menu').style.display='flex';$('ui').hidden=true};
 $('cam').onclick=()=>view=(view+1)%3;
 $('turn').onclick=()=>{a=Math.cos(a)>0?Math.PI:0;x=cx(s)+(a?9:-9);v=0};
+
+// Weather and lighting controls (mobile-friendly, no extra asset downloads)
+let rainy=false,night=false,rain;
+{
+ const count=650, positions=new Float32Array(count*3);
+ for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*95;positions[i*3+1]=Math.random()*55+3;positions[i*3+2]=(Math.random()-.5)*150}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));
+ rain=new T.Points(geo,new T.PointsMaterial({color:0xc9e4ff,size:.16,transparent:true,opacity:.72,depthWrite:false}));
+ rain.visible=false;S.add(rain);
+ $('weather').onclick=()=>{rainy=!rainy;rain.visible=rainy;$('weather').textContent=rainy?'Rain: On':'Rain: Off';S.fog.near=rainy?65:(night?90:150);S.fog.far=rainy?420:(night?520:900);tar.roughness=rainy?.42:.92;R.toneMappingExposure=rainy?.72:(night?.62:.85)};
+ $('time').onclick=()=>{night=!night;$('time').textContent=night?'Night':'Day';sun.intensity=night?.16:1.3;sun.color.set(night?0x9bbcff:0xffe2b0);S.children.find(o=>o.isHemisphereLight).intensity=night?.2:.45;S.background.set(night?0x101b35:0x9cc3e6);sky.visible=!night;S.fog.color.set(night?0x17243a:(rainy?0x8796a5:0xbfd3e0));R.toneMappingExposure=night?.62:(rainy?.72:.85)};
+}
+
 let last=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05)||0;last=t;if(!me)return;
- if(on){steer+=((K.r|0)-(K.l|0)-steer)*Math.min(1,dt*6);
+ if(on){if(rainy){const ar=rain.geometry.attributes.position.array;for(let i=0;i<ar.length;i+=3){ar[i+1]-=dt*85;if(ar[i+1]<0){ar[i]=x+(Math.random()-.5)*95;ar[i+1]=rnd(28,58);ar[i+2]=-s+(Math.random()-.5)*150}}rain.geometry.attributes.position.needsUpdate=true;rain.position.set(0,0,0)}steer+=((K.r|0)-(K.l|0)-steer)*Math.min(1,dt*6);
   if(K.g&&fuel>0)v+=(13-v*.18)*dt;else v-=Math.sign(v)*Math.min(Math.abs(v),1.5*dt);
   if(K.b){if(v>.3)v-=22*dt;else v=Math.max(v-5*dt,-8)}
   a+=steer*dt*Math.max(-1,Math.min(1,v/8))*(1.1-Math.min(Math.abs(v),55)/80);
