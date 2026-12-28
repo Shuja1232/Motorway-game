@@ -184,3 +184,12 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 ## Status correction — extended route and traffic integration
 
 The earlier 119 km statements above describe the initial survey milestone only. The active branch now contains the extended, validated 350.1 km dual-carriageway dataset. Opposing traffic placement is already wired to the second surveyed carriageway with reversed heading, grade and banking; it is no longer an outstanding item. The five service areas are presently represented in the route map and route-sector labels, not yet as fully modeled in-world rest-stop complexes. The current validation run has passed route/mesh tests, all upstream tests and both production builds; its Chromium browser smoke test is the remaining gate.
+
+
+## Runtime startup fixes and route-specific feature isolation
+
+- Browser testing traced the first renderer crash to the upstream sign glyph table: lower-case Pakistani place names were not in its glyph map, and the layout reducer destructured an undefined glyph. The sign renderer now normalizes Unicode text, supports the full A–Z alphabet plus route punctuation, and safely falls back for unknown characters. Regression tests cover Lahore, Sukheki, Sial Mor, Bhera, Kallar Kahar, Salt Range, Chakri, Islamabad and M-2.
+- The next runtime pass identified that the upstream Italian bridge, tunnel and ridge surveys cannot be paired with empty Pakistan route feature inventories. Pakistan mode now uses empty, safe scene roots for those features rather than loading mismatched Italian survey files.
+- Italian lake/basin, village, cableway, fort, port, waterfall, observatory and river/coast geometry are also disabled in Pakistan mode until their Pakistan replacements are surveyed. Generic vegetation/terrain layers and the cockpit remain available.
+- Exact Ravi bridge, Kallar Kahar Lake, other waterway crossings, service-area buildings and Pakistani traffic models remain to be implemented from verified sources; no Italian structure is being passed off as a Pakistan feature.
+- The latest validation is rerunning the headless Chromium smoke test after these changes.
