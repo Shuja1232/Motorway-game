@@ -7,6 +7,8 @@ test('Pakistan motorway signs resolve lowercase place names and route numbers',(
     const glyphs=glyphsForText(label)
     assert.ok(glyphs.length>0,label)
     assert.ok(glyphs.every(g=>Array.isArray(g)&&Number.isFinite(g[0])&&typeof g[1]==='string'),label)
+    const normalized=Array.from(label.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase())
+    assert.equal(glyphs.filter((g,i)=>normalized[i]!==' ').length,normalized.filter(ch=>ch!==' ').length,label)
   }
 })
 
