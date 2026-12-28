@@ -128,6 +128,7 @@ export class Renderer {
     this.handheld=handheld(globalThis.matchMedia?.('(pointer:coarse)').matches,this.canvas.clientWidth,this.canvas.clientHeight)
     const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw)
     const task=(name,promise)=>Promise.resolve(promise).catch(error=>{console.error('[STRADA prepare]',name,error);throw error})
+    // Pakistan's map shoreline is intentionally omitted until M-2 water features are surveyed.
     this.landscape=new Landscape()
     this.landscape.warm(0)
     let count=0
