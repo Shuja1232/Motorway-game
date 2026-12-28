@@ -10,6 +10,9 @@ on:
       - 'strada-engine/src/m2-road.js'
       - 'strada-engine/src/m2-road-three.js'
       - 'strada-engine/src/road.js'
+      - 'strada-engine/src/route-pakistan.js'
+      - 'strada-engine/vite.config.js'
+      - 'strada-engine/package.json'
       - 'strada-engine/src/surface.js'
       - 'strada-engine/tests/m2-route*.test.js'
       - 'strada-engine/tests/m2-road.test.js'
@@ -45,3 +48,6 @@ jobs:
       - name: Verify STRADA production build
         working-directory: strada-engine
         run: npm run build
+      - name: Verify isolated Pakistan route build
+        working-directory: strada-engine
+        run: npm run build:pakistan
