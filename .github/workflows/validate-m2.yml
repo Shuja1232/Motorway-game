@@ -77,3 +77,10 @@ jobs:
       - name: Smoke-test Pakistan route in a browser
         working-directory: strada-engine
         run: node tools/smoke-pakistan-browser.mjs
+      - name: Archive Pakistan browser smoke screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: pakistan-m2-browser-smoke
+          path: strada-engine/pakistan-smoke.png
+          if-no-files-found: error
+          retention-days: 7
