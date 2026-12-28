@@ -43,11 +43,15 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP){
   }
   const paintPositions=[],paintUv=[],paintIndices=[]
   // Continuous edge lines and dashed lane dividers (6 m paint / 12 m gap).
-  const paintOffsets=[-M2_LANES*M2_LANE_WIDTH/2,M2_LANES*M2_LANE_WIDTH/2]
-  for(const offset of paintOffsets){
+  const paintLines=[
+    {offset:-M2_LANES*M2_LANE_WIDTH/2,dashed:false},
+    {offset:-M2_LANE_WIDTH/2,dashed:true},
+    {offset:M2_LANE_WIDTH/2,dashed:true},
+    {offset:M2_LANES*M2_LANE_WIDTH/2,dashed:false}
+  ]
+  for(const {offset,dashed} of paintLines){
     for(let d=0;d<M2_SURVEY_LENGTH;d+=2){
-      const onEdge=Math.abs(offset)>5
-      if(onEdge||Math.floor(d/18)%1===0&&d%18<6){
+      if(!dashed||d%18<6){
         const p=pointAt(d,offset,carriageway),q=pointAt(Math.min(M2_SURVEY_LENGTH,d+2),offset,carriageway)
         const base=paintPositions.length/3
         for(const [v,u] of [[p,-.055],[p,.055],[q,-.055],[q,.055]]){
