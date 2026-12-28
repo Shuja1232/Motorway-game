@@ -97,7 +97,7 @@ scatter(new T.ConeGeometry(1,1,7),'#a5704c',260,o=>{const s=rnd(7400,10300),h=rn
 // vehicles (front faces -z)
 const rim=paint('#c9ccd1');
 const cyl=new T.CylinderGeometry(.38,.38,.3,20).rotateZ(Math.PI/2);
-function vehicle(type,col){if(realisticTemplate)return buildRealisticCar();const g=new T.Group(),p=paint(col),glass=paint('#14202b');
+function vehicle(type,col){if(realisticTemplate&&type===0)return buildRealisticCar();const g=new T.Group(),p=paint(col),glass=paint('#14202b');
  const wheels=(z)=>{for(const x of[-.95,.95])for(const k of z){const w=new T.Mesh(cyl,mat('#111111'));w.position.set(x,.38,k);g.add(w);const r=new T.Mesh(cyl,rim);r.scale.set(1.08,.62,.62);r.position.set(x,.38,k);g.add(r)}};
  if(type>2){const bus=type==3;box(g,2.4,bus?2.3:2.6,bus?10:7,bus?p:mat('#b3261e'),0,2,bus?0:1.4);
   if(bus){box(g,2.45,.9,9,glass,0,2.5,0)}else{box(g,2.4,2,2.2,p,0,1.6,-3.4);box(g,2.2,.8,.1,glass,0,2.1,-4.5);for(const y of[1.3,2.3,3.1])box(g,2.45,.25,6.9,['#e8b33a','#1f9c80','#27498a'][y|0-1]||'#e8b33a',0,y,1.4)}
@@ -137,7 +137,7 @@ try{
  const gltfLoader=new T.GLTFLoader();
  gltfLoader.load('https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922',gltf=>{
   realisticTemplate=gltf.scene;
-  for(const car of traffic) car.g=upgradeToRealistic(car.g);
+  for(const car of traffic) if(!car.big) car.g=upgradeToRealistic(car.g);
   if(me) me=upgradeToRealistic(me);
  },undefined,err=>console.warn('Realistic car asset unavailable; using built-in cars.',err));
 }catch(err){console.warn('GLB loader unavailable; using built-in cars.',err)}
