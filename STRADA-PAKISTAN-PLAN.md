@@ -108,3 +108,10 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - Added direction-aware sampling for both journeys. The OSM compiler normalizes both carriageway polylines from Lahore toward Islamabad; `sampleM2Travel` reverses chainage and heading for Islamabad-to-Lahore driving.
 - CI confirmed a full upstream STRADA test suite and production build passed on commit `99a5b0c2` (before the additional winding/direction assertions). Newer geometry and direction assertions are being re-run after the lane-paint width correction.
 - Still not connected to the live renderer/Drive; this is a validated geometry and route-data layer, not a playable Pakistan build.
+
+
+## CI reliability improvement
+
+- Split deterministic code validation into `.github/workflows/validate-m2.yml`; it runs M-2 tests, the complete STRADA test suite, and the production build without contacting Overpass.
+- Kept the external OSM refresh in `.github/workflows/survey-m2.yml`, triggered only by survey-tool changes. This prevents a temporary Overpass 504 from blocking ordinary geometry/code validation.
+- Latest mesh work now includes real-width paint ribbons and an upward-facing triangle assertion. The dedicated validation run is in progress.
