@@ -14,11 +14,15 @@ export const PAVE=5.625
 export const RAIL=7.2
 export const M2_ROUTE=true
 
-export const sections=Array.from({length:Math.ceil(LENGTH/STAGE)},(_,i)=>({
-  name:i===0?'Lahore approach':i===Math.ceil(LENGTH/STAGE)-1?'M-2 northern end':`M-2 sector ${i+1}`,
-  label:i===0?'Lahore':i===Math.ceil(LENGTH/STAGE)-1?(LENGTH>300000?'Islamabad':'Surveyed north'):`Sector ${i+1}`,
-  start:i*STAGE
-}))
+export const sections=Array.from({length:Math.ceil(LENGTH/STAGE)},(_,i)=>{
+  const area=M2_SERVICE_AREAS.find(item=>Math.abs(item.chainageMetres-i*STAGE)<STAGE*.55)
+  const last=i===Math.ceil(LENGTH/STAGE)-1
+  return {
+    name:i===0?'Lahore approach':area?area.name:`M-2 sector ${i+1}`,
+    label:i===0?'Lahore':area?area.name.replace(' Service Area',''):last?(LENGTH>300000?'Islamabad approach':'Surveyed north'):`Sector ${i+1}`,
+    start:i*STAGE
+  }
+})
 export const finishName='End of currently surveyed M-2 segment'
 
 // These feature inventories stay empty until their exact M-2 chainages are
