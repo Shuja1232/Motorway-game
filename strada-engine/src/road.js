@@ -216,7 +216,9 @@ function m2RoadData(start){
   if(start<0||start>=M2_SURVEY_LENGTH)return []
   const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
   const data=[]
-  const terrain=m2TerrainData(start)\n  if(terrain)data.push(terrain)\n  for(const carriageway of [0,1]){
+  const terrain=m2TerrainData(start)
+  if(terrain)data.push(terrain)
+  for(const carriageway of [0,1]){
     const packet=buildM2RoadChunk(carriageway,start,end,M2_ROAD_STEP,false)
     const {road,paint}=createM2RoadGeometries(packet)
     paint?.dispose()
