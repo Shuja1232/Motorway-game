@@ -8,6 +8,7 @@ on:
       - '.github/workflows/survey-m2.yml'
       - 'strada-engine/tools/fetch-m2-osm.mjs'
       - 'strada-engine/tools/build-m2-route.mjs'
+      - 'strada-engine/tools/fetch-m2-elevation.mjs'
 
 permissions:
   contents: write
@@ -29,6 +30,8 @@ jobs:
         run: node strada-engine/tools/fetch-m2-osm.mjs
       - name: Compile connected M-2 carriageways
         run: node strada-engine/tools/build-m2-route.mjs
+      - name: Fetch Copernicus DEM elevation profile
+        run: node strada-engine/tools/fetch-m2-elevation.mjs
       - name: Run route geometry tests
         working-directory: strada-engine
         run: node --test tests/m2-route.test.js
@@ -36,7 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add strada-engine/data/pakistan/m2-osm-ways.json strada-engine/data/pakistan/m2-route-lines.json
+          git add strada-engine/data/pakistan/m2-osm-ways.json strada-engine/data/pakistan/m2-route-lines.json strada-engine/data/pakistan/m2-elevation.json
           if git diff --cached --quiet; then
             echo "OSM geometry is unchanged."
             exit 0
