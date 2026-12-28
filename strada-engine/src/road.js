@@ -278,7 +278,7 @@ export function roadData(start){
 
 export function corridor(start,materials,data=roadData(start)){
   const g=new T.Group()
-  g.name='Strada • '+start+' m'
+  g.name=(M2_ROUTE?'M-2':'Strada')+' • '+start+' m'
   const asphalt=[]
   for(const {name,packet} of data){
     const geometry=new T.BufferGeometry()
