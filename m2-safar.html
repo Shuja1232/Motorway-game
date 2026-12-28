@@ -137,7 +137,7 @@ function upgradeToRealistic(old){
  if(!old||!realisticTemplate)return old;
  const replacement=buildRealisticCar();
  replacement.position.copy(old.position); replacement.rotation.copy(old.rotation);
- replacement.visible=old.visible;\n // Keep the cockpit and light objects when the optional 3D car replaces the fallback.\n for(const key of ['dashboard','headlamps']){if(old.userData&&old.userData[key]){replacement.userData[key]=old.userData[key];if(key==='dashboard')replacement.add(old.userData[key]);else old.userData[key].forEach(item=>{if(item.isSpotLight)replacement.add(item);else if(item.lens)replacement.add(item.lens)});}}\n S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
+ replacement.visible=old.visible;\n // Keep the cockpit and light objects when the optional 3D car replaces the fallback.\n for(const key of ['dashboard','headlamps','headlampTargets']){if(old.userData&&old.userData[key]){replacement.userData[key]=old.userData[key];if(key==='dashboard')replacement.add(old.userData[key]);else if(key==='headlamps')old.userData[key].forEach(item=>{if(item.isSpotLight)replacement.add(item);else if(item.lens)replacement.add(item.lens)});else old.userData[key].forEach(item=>replacement.add(item));}}\n S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
 }
 try{
  const gltfLoader=new T.GLTFLoader();
@@ -195,14 +195,14 @@ function addPlayerDetails(car){
  const hub=add(new T.CylinderGeometry(.075,.075,.06,16),trim,0,1.02,-.2);hub.rotation.x=Math.PI/2;
  for(const side of[-1,1]){add(new T.BoxGeometry(.22,.12,.18),dm,side*.66,.91,-.5);add(new T.BoxGeometry(.18,.1,.06),screen,side*.66,.93,-.6)}
  car.add(dash);car.userData.dashboard=dash;
- const lamps=[];
+ const lamps=[],targets=[];
  for(const side of[-1,1]){
   const spot=new T.SpotLight(0xddeaff,8,115,Math.PI/7,0.48,1.4);spot.position.set(side*.57,.72,-1.72);
-  const target=new T.Object3D();target.position.set(side*1.2,.15,-48);car.add(target);spot.target=target;car.add(spot);lamps.push(spot);
+  const target=new T.Object3D();target.position.set(side*1.2,.15,-48);car.add(target);targets.push(target);spot.target=target;car.add(spot);lamps.push(spot);
   const lens=new T.Mesh(new T.BoxGeometry(.42,.13,.06),new T.MeshStandardMaterial({color:0xfff1c5,emissive:0xffd66a,emissiveIntensity:.0}));
   lens.position.set(side*.62,.72,-2.12);car.add(lens);lamps.push({visible:false,lens});
  }
- car.userData.headlamps=lamps;setLights(false);
+ car.userData.headlamps=lamps;car.userData.headlampTargets=targets;setLights(false);
 }
 const K={};
 for(const id of['l','r','g','b']){const e=$(id);e.onpointerdown=ev=>{e.setPointerCapture(ev.pointerId);K[id]=1};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>K[id]=0}
