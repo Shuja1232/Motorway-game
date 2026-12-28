@@ -51,14 +51,14 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endSt
     {offset:M2_LANES*M2_LANE_WIDTH/2,dashed:false}
   ]
   for(const {offset,dashed} of paintLines){
-    for(let d=Math.floor(startStation/2)*2;d<endStation;d+=2){
+    for(let d=startStation;d<endStation;d+=2){
       if(!dashed||d%18<6){
         const p=pointAt(Math.max(startStation,d),offset,carriageway),q=pointAt(Math.min(endStation,d+2),offset,carriageway)
         const base=paintPositions.length/3
         for(const [v,u] of [[p,-.055],[p,.055],[q,-.055],[q,.055]]){
           paintPositions.push(v.x,v.y+.012,v.z);paintUv.push(u,d)
         }
-        paintIndices.push(base,base+2,base+1,base+1,base+2,base+3)
+        paintIndices.push(base,base+1,base+2,base+1,base+3,base+2)
       }
     }
   }
