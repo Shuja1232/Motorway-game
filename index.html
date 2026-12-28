@@ -340,7 +340,7 @@ const keys={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b'};
 
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);
 $('go').onclick=()=>{qualityMode=['ultra','high','medium'][sel.q];applyQuality();size();
- initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(me)S.remove(me);try{me=vehicle(sel.car===0?0:sel.car,'#e9e9e9');if(!me)throw new Error('Sedan model returned empty');S.add(me);addPlayerDetails(me);}catch(modelError){console.error('Selected car failed to initialize; using safe sedan fallback:',modelError);if(me)S.remove(me);me=vehicle(0,'#e9e9e9');S.add(me);addPlayerDetails(me);}s=sel.dir?L-30:30;a=sel.dir?Math.PI:0;x=cx(s)+(sel.dir?9:-9);v=0;fuel=100;// Safe start: keep every AI vehicle well clear of the player's spawn point.
+ initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(me)S.remove(me);try{const savedTemplate=realisticTemplate;if(sel.car===0)realisticTemplate=null;try{me=vehicle(sel.car===0?0:sel.car,'#e9e9e9')}finally{realisticTemplate=savedTemplate}if(!me)throw new Error('Selected vehicle returned empty');S.add(me);}catch(modelError){console.error('Vehicle model failed; using basic fallback:',modelError);if(me)S.remove(me);me=vehicle(1,'#e9e9e9');S.add(me);}try{addPlayerDetails(me)}catch(detailError){console.warn('Optional dashboard/lights skipped:',detailError)}s=sel.dir?L-30:30;a=sel.dir?Math.PI:0;x=cx(s)+(sel.dir?9:-9);v=0;fuel=100;// Safe start: keep every AI vehicle well clear of the player's spawn point.
 for(let i=0;i<traffic.length;i++){
  const c=traffic[i];
  const delta=Math.abs(c.s-s), wrapped=Math.min(delta,L-delta);
