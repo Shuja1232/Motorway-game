@@ -65,7 +65,10 @@ function drawRoute(s,imperial,bookmark){
     c.fillText(imperial?value.toFixed(1):String(Math.round(value)),x,214)
   }
   if(M2_ROUTE){
-    c.fillStyle='#82e0c0';c.font='11px Bahnschrift,Arial';c.textAlign='center'
+    c.fillStyle='#ffcf70';c.font='11px Bahnschrift,Arial';c.textAlign='center'
+    const saltIndex=Math.round(480*234500/LENGTH),[saltX,saltY]=points[saltIndex]
+    c.fillText('Salt Range',saltX,saltY-25)
+    c.fillStyle='#82e0c0'
     for(const area of M2_SERVICE_AREAS){
       if(area.chainageMetres>LENGTH)continue
       const index=Math.round(480*area.chainageMetres/LENGTH),[x,y]=points[index]
