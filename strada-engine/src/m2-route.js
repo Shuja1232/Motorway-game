@@ -64,3 +64,29 @@ export function sampleM2(station,carriageway=0){
 export function sampleM2Pair(station){
   return [sampleM2(station,0),sampleM2(station,1)]
 }
+
+
+/**
+ * Sample a carriageway in the driver's direction of travel. OSM chainage is
+ * normalized Lahore-to-Islamabad for both carriageways; the reverse journey
+ * therefore samples the same surveyed line backwards and flips its tangent.
+ */
+export function sampleM2Travel(distance,carriageway=0,travelDirection='lahore-islamabad'){
+  if(!Number.isFinite(distance))throw new TypeError('M-2 travel distance must be finite')
+  if(travelDirection!=='lahore-islamabad'&&travelDirection!=='islamabad-lahore'){
+    throw new RangeError('Unknown M-2 travel direction')
+  }
+  const reverse=travelDirection==='islamabad-lahore'
+  const surveyChainage=reverse?M2_SURVEY_LENGTH-distance:distance
+  const p=sampleM2(surveyChainage,carriageway)
+  if(!reverse)return {...p,travelDistance:Math.max(0,Math.min(M2_SURVEY_LENGTH,distance)),surveyChainage:p.chainage,travelDirection}
+  const direction={x:-p.direction.x,z:-p.direction.z}
+  return {
+    ...p,
+    heading:Math.atan2(direction.x,-direction.z),
+    direction,
+    travelDistance:Math.max(0,Math.min(M2_SURVEY_LENGTH,distance)),
+    surveyChainage:p.chainage,
+    travelDirection
+  }
+}
