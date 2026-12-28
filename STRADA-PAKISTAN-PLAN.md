@@ -80,9 +80,11 @@ Facilities should be placed at verified real locations where possible. Clearly m
 
 ## Current status
 
+Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/actions/runs/52378924644
+
 - [x] Created isolated `strada-pakistan` branch from the current `main`.
 - [x] Confirmed upstream MIT and separate Three.js licence notices.
 - [x] Audited upstream route, terrain, landscape streaming, renderer, fidelity profiles, chassis and vehicle simulation entry points.
-- [ ] Import the complete upstream source and original assets.
-- [ ] Build and verify an unmodified upstream baseline in this repository.
+- [x] Import the upstream application, tests, tools, editable art sources, public runtime assets, server source and licences into `strada-engine/` (468 files; about 145.7 MB). Promotional media and separately licensed film soundtrack MP3s are excluded.
+- [x] Install dependencies, run the upstream test suite (394 tests passed), and build the unmodified upstream baseline successfully on GitHub Actions.
 - [ ] Research and encode the real M-2 route and water crossings.
