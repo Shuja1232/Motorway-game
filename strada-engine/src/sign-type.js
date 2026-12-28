@@ -34,7 +34,7 @@ const shapes={
 }
 
 export function glyphsForText(text){
-  const normalized=String(text).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase()
+  const normalized=String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()
   return Array.from(normalized,key=>shapes[key]||shapes[key.toLowerCase()]||shapes[' '])
 }
 
