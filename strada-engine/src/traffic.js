@@ -3,7 +3,7 @@ import {resetRace,stepRace} from './race.js'
 import {paint} from './motor.js'
 import {setup,damp} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
-import {LENGTH,curve,heading,random,clamp,ranges,towns} from './route.js'
+import {LENGTH,curve,heading,random,clamp,ranges,towns,M2_ROUTE,curveForTravel,headingForTravel} from './route.js'
 
 const {sin,cos,min,max,abs,sqrt,atan2,hypot}=Math
 const ahead=984,behind=660
@@ -16,7 +16,7 @@ function createCar(rng,d,dir){
   return {
     id,variant,d,sign:dir,l:dir*(1.93+rng()*.164),speed,tint:localTint(id,variant,Math.floor(rng()*8)),
     desired:speed,travel:0,brake:0,coast:0,phase:rng()*6.28,delay:0,passed:false,active:true,
-    wrecked:false,sideVel:0,yaw:0,rot:dir*speed*curve(d),steer:0,roll:0,pitch:0,
+    wrecked:false,sideVel:0,yaw:0,rot:dir*speed*(M2_ROUTE?curveForTravel(d,dir):curve(d)),steer:0,roll:0,pitch:0,
     engineDamage:0,tyreDamage:[0,0,0,0],
     throttle:.16,targetSpeed:speed,targetLane:2.021*dir
   }
@@ -101,7 +101,7 @@ function plan(s){
   for(const t of list){
     if(!t.active||t.wrecked)continue
     const direction=t.sign
-    const radius=abs(curve(t.d+direction*22))
+    const radius=abs(M2_ROUTE?curveForTravel(t.d+direction*22,direction):curve(t.d+direction*22))
     const gentle=sqrt(6.78/max(.001,radius))
     const variation=2.12*sin(t.phase+t.d*.00631)
     let target=min(t.desired+variation,gentle,ranges(t.d,towns,28)?16.9:26.7)
@@ -209,9 +209,9 @@ export function cruiseControls(s,dt){
   return {turn:correction,throttle:clamp(.24+deficit*.361,0,1),brake:clamp(-deficit*.178,0,.436),hand:0}
 }
 function moveCar(t,dt){
-  const oldHeading=heading(t.d)
+  const oldHeading=M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d)
   const u=t.speed
-  const k=curve(t.d)
+  const k=M2_ROUTE?curveForTravel(t.d,t.sign):curve(t.d)
   const ref=t.sign
   const cfg=setup[t.id]
   if(t.wrecked||t.delay>0){
@@ -250,7 +250,7 @@ function moveCar(t,dt){
   const right=(t.speed*sy+t.sideVel*cy)*ref
   t.d+=forward*dt/max(.82,1-k*t.l)
   t.l+=right*dt
-  t.yaw+=t.rot*dt-(heading(t.d)-oldHeading)
+  t.yaw+=t.rot*dt-((M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d))-oldHeading)
   t.travel+=t.speed*dt
   if(t.d< -91||t.d>LENGTH+38)t.active=false
 }
