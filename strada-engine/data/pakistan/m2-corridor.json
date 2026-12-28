@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "route_id": "PK-M2-LHE-ISB",
+  "name": "Lahore–Islamabad Motorway (M-2)",
+  "direction": "northbound",
+  "chainage_origin": "Ravi Toll Plaza / Lahore end (working reference; exact route origin to be reconciled with official chainage boards)",
+  "chainage_destination": "Zero Point / Islamabad end (working reference)",
+  "working_length_km": 367,
+  "length_status": "provisional",
+  "length_note": "NHMP travel advisory currently describes M-2 as 367 km. Other published sources quote 357 km or 375 km; use mapped route geometry and official kilometre markers to settle the game route length before final terrain authoring.",
+  "carriageways": 2,
+  "lanes_per_carriageway": 3,
+  "verified_landmarks": [
+    {
+      "id": "ravi-river-crossing",
+      "name": "Ravi River bridge",
+      "type": "major_river_bridge",
+      "chainage_km": null,
+      "status": "geography_verified_chainage_pending",
+      "note": "The M-2 alignment crosses the Ravi River near Lahore. Do not invent a precise chainage or bridge dimensions until the route alignment and bridge footprint are surveyed."
+    },
+    {
+      "id": "salt-range-kallar-kahar",
+      "name": "Salt Range / Kallar Kahar section",
+      "type": "mountain_terrain",
+      "chainage_km": null,
+      "status": "corridor_verified_chainage_pending",
+      "note": "The M-2 enters the Salt Range around Kallar Kahar. The detailed ascent, descent, cuttings, viaducts and curves must come from route/elevation data."
+    }
+  ],
+  "service_areas": [
+    {
+      "id": "sukheki",
+      "name": "Sukheki",
+      "chainage_km_approx": 87,
+      "status": "approximate_osrm_reference",
+      "facilities": [
+        "fuel",
+        "food",
+        "mosque",
+        "washrooms",
+        "parking",
+        "workshop"
+      ]
+    },
+    {
+      "id": "sial",
+      "name": "Sial Mor",
+      "chainage_km_approx": 131,
+      "status": "approximate_osrm_reference",
+      "facilities": [
+        "fuel",
+        "food",
+        "mosque",
+        "washrooms",
+        "parking",
+        "workshop"
+      ]
+    },
+    {
+      "id": "bhera",
+      "name": "Bhera",
+      "chainage_km_approx": 192,
+      "status": "approximate_osrm_reference",
+      "facilities": [
+        "fuel",
+        "food",
+        "mosque",
+        "washrooms",
+        "parking",
+        "workshop"
+      ]
+    },
+    {
+      "id": "kallar-kahar",
+      "name": "Kallar Kahar",
+      "chainage_km_approx": 236,
+      "status": "approximate_osrm_reference",
+      "facilities": [
+        "fuel",
+        "food",
+        "mosque",
+        "washrooms",
+        "parking",
+        "workshop"
+      ]
+    },
+    {
+      "id": "chakri",
+      "name": "Chakri",
+      "chainage_km_approx": 311,
+      "status": "approximate_osrm_reference",
+      "facilities": [
+        "fuel",
+        "food",
+        "mosque",
+        "washrooms",
+        "parking",
+        "workshop"
+      ]
+    }
+  ],
+  "structures": {
+    "major_river_crossings_exactly_mapped": 1,
+    "additional_river_and_drain_bridge_inventory": {
+      "reported_total": 8,
+      "status": "corridor_inventory_requires_individual_geolocation",
+      "note": "A contractor portfolio reports eight river/drain bridges on the M-2 project; identify each crossing from OSM/NHA alignment and aerial imagery before modelling."
+    }
+  },
+  "modelling_rules": [
+    "Do not place a named river, lake, bridge, service area or interchange at an invented chainage.",
+    "Use separate northbound and southbound service-area assets; travellers cannot cross the median to use the opposite-side facility.",
+    "Model minor nullahs and drainage channels only where mapped or surveyed.",
+    "Use route centreline plus elevation samples to derive road grade, banking, cuttings and embankments.",
+    "Keep every feature's source, confidence, coordinates and chainage in the data."
+  ],
+  "sources": [
+    {
+      "id": "nhmp-current-route",
+      "url": "https://nhmp.gov.pk/travel-advisory?road=M-2",
+      "supports": "Current NHMP route label and working route length of 367 km."
+    },
+    {
+      "id": "service-area-chainages",
+      "url": "https://explorepakistan.live/destinations/guides/best-rest-areas-on-pakistan-motorways",
+      "supports": "Approximate OSRM chainages from Ravi Toll Plaza: Sukheki 87 km, Sial Mor 131 km, Bhera 192 km, Kallar Kahar 236 km, Chakri 311 km."
+    },
+    {
+      "id": "ravi-bridge-official",
+      "url": "https://epd.punjab.gov.pk/system/files/2025%2036.pdf",
+      "supports": "Punjab EPD document identifies the M-2 Motorway Bridge over the Ravi River."
+    },
+    {
+      "id": "m2-route-geography",
+      "url": "https://en.wikipedia.org/wiki/M-2_motorway_(Pakistan)",
+      "supports": "Broad route relationship: Ravi crossing near Lahore and Salt Range near Kallar Kahar; secondary reference only."
+    },
+    {
+      "id": "m2-bridge-inventory",
+      "url": "https://acl.com.pk/portfolio-item/pakistan-motorway-m-2/",
+      "supports": "Contractor portfolio reports eight river/drain bridges and 24 other concrete structures; individual locations still need mapping."
+    },
+    {
+      "id": "fwo-service-areas",
+      "url": "https://fwosmartmotorways.com/m2.php",
+      "supports": "Names the five full service-area locations on each side: Sukheki, Sial, Bhera, Kallar Kahar and Chakri."
+    }
+  ]
+}
