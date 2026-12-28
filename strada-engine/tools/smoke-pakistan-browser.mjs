@@ -15,10 +15,10 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','
   stdio:'ignore'
 })
 const hardStop=setTimeout(()=>{
-  console.error('Pakistan browser smoke exceeded 180 seconds at:',stage)
+  console.error('Pakistan browser smoke exceeded 240 seconds at:',stage)
   server.kill('SIGKILL')
   process.exit(1)
-},180000)
+},240000)
 
 try{
   console.log('Waiting for Pakistan Vite preview...')
@@ -74,7 +74,9 @@ try{
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join(' | '))
 
   stage='capturing browser screenshot'
-  await page.screenshot({path:'./pakistan-smoke.png',timeout:30000})
+  // The software-WebGL canvas can take longer than Playwright's default
+  // 30-second screenshot timeout even after the game reports ready.
+  await page.screenshot({path:'./pakistan-smoke.png',timeout:120000,animations:'disabled',caret:'hide'})
   console.log('Pakistan browser smoke test passed:',JSON.stringify(state))
 }catch(error){
   let diagnostic=null
