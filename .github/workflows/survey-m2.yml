@@ -1,5 +1,9 @@
 name: Survey Pakistan M-2 from OpenStreetMap
 
+concurrency:
+  group: pakistan-m2-survey
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
