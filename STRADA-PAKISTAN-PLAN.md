@@ -133,3 +133,12 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - CI passed on commit `23890611`: all 356 upstream STRADA tests, all M-2/route adapter tests, the default production build, and the isolated Pakistan production build.
 - The latest follow-up optimization lets streamed runtime chunks omit unused separate paint buffers because lane markings are rendered by the M-2 shader. That optimization is awaiting the next validation run.
 - Still outstanding before a playable preview: runtime/browser smoke test, correct opposing-traffic placement on the second carriageway, Pakistani traffic/car assets, roadside service areas/signage/bridges, and extending the survey to the complete Lahore–Islamabad route.
+
+
+## Full-corridor OSM extension attempt (2026-12-29)
+
+- Expanded the OSM query westward to include the Islamabad end; the query now returns 357 M-2 motorway ways / 8,926 geometry points.
+- The connected-component compiler successfully reconstructed two independent carriageways, each approximately 350 km long (176 and 175 ways), with Lahore and far-end carriageway endpoint separations of 13 m and 16 m.
+- The resulting 1,402-point elevation request was rate-limited by Open-Meteo after the first 600 samples (HTTP 429), so the new route/elevation pair has not yet been committed as the active game dataset.
+- Increased DEM retry backoff and added a delay between batches; survey refreshes are now serialized to avoid concurrent duplicate requests.
+- The previous ~119 km dataset remains active until the extended route and matching elevation profile both validate and commit. Official advisory length and OSM chainage still need reconciliation before calling the corridor complete.
