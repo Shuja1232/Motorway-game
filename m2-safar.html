@@ -153,6 +153,7 @@ function vehicle(type,col){if(realisticTemplate&&type===0)return buildRealisticC
  wheels([-wz,wz]);return safeVehicle()}
 
 // Realistic CC0 sedan model: load asynchronously; keep procedural fallback if offline.
+let me,x,s,a,v,fuel,view=0,on=false,steer=0,lightsOn=false,soundEnabled=true,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
 let realisticTemplate=null;
 function buildRealisticCar(){
  const root=new T.Group(), model=realisticTemplate.clone(true);
@@ -200,7 +201,7 @@ carModelLoader.load(CAR_MODEL_URL,gltf=>{
  if(me&&sel.car===0)me=upgradeToRealistic(me);
  console.info('CC0 Realistic Modern Car loaded for M2 Safar.');
 },undefined,err=>console.warn('Realistic car model could not load; procedural fallback remains active.',err));
-let me,x,s,a,v,fuel,view=0,on=false,steer=0,lightsOn=false,soundEnabled=true,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
+
 function initAudio(){
  if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
