@@ -3,8 +3,6 @@ name: Import STRADA engine (isolated)
 on:
   push:
     branches: [strada-pakistan]
-    paths:
-      - ".github/workflows/import-strada.yml"
 
 permissions:
   contents: write
