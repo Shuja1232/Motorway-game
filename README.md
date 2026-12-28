@@ -11,7 +11,10 @@ Open `m2-safar.html` in a browser or deploy this repository with Cloudflare Page
 - Sedan, crossover and hatchback player choices
 - AI traffic, buses and trucks
 - Service areas, shops, fuel and roadside scenery
-- Three camera views
+- Three exterior camera views plus a prototype cockpit/dashboard view
+- Synthesized engine sound and dual-tone horn (no separate audio download)
+- Toggleable headlights with forward spot beams and illuminated headlamp lenses
+- Increased AI traffic count from 60 to 104 vehicles
 - **New:** rain toggle with animated rainfall and denser mist
 - **New:** day/night lighting toggle
 - **New:** CC0 realistic sedan GLB (1.9 MB, embedded PBR textures) loads for the Sedan choice and matching sedan traffic, with procedural fallback if the asset/CDN is unavailable; buses and trucks retain separate models
@@ -35,6 +38,7 @@ Only assets with clear redistribution terms should be committed. Large GLB files
 2. Add more authentic M-2 interchanges, toll plaza lanes, fuel stations and rest-area layouts.
 3. Improve vehicle handling, collisions, traffic lane changes and stopping/fuel interactions.
 4. Add rain-wet road reflections and improve night lighting.
-5. Test performance and touch controls on iPhone/iPad at each stage.
+5. Improve cockpit realism with model-specific interior geometry, mirrors and gauges; tune horn/engine audio.
+6. Test performance, audio activation and touch controls on iPhone/iPad at each stage.
 
 This is an evolving prototype; features and performance should be tested on the target device after each update.
