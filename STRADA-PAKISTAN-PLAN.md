@@ -89,3 +89,13 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - [x] Install dependencies, run the upstream test suite (394 tests passed), and build the unmodified upstream baseline successfully on GitHub Actions.
 - [x] Complete a first sourced M-2 geography pass: Ravi River bridge, Salt Range/Kallar Kahar, five service areas and provisional chainages are documented in `strada-engine/data/pakistan/`.
 - [x] Compile the first connected OSM survey into two separate M-2 carriageway polylines: 82 ways each, about 119 km each, 1,147 / 1,152 points, with opposing endpoints aligned within 13–14 m. This is only the first surveyed corridor segment, not the full Lahore–Islamabad route.\n- [x] Fetch 477 terrain-elevation samples at 250 m spacing from the Copernicus DEM 2021 GLO-90 (90 m) via Open-Meteo; source attribution is stored with the data.\n- [x] Add automated topology, coordinate-range, endpoint-alignment and DEM-profile tests; the survey workflow passed these tests.\n- [ ] Convert the surveyed GPS/elevation data into STRADA's streamed 3D road and terrain packets, then add verified bridges, water crossings, interchanges and service areas.\n- [ ] Extend the OSM/DEM survey to the remaining M-2 corridor and reconcile route length and official kilometre markers before replacing the live route.
+
+
+## Surveyed M-2 road-surface generation (2026-12-29)
+
+- Added `strada-engine/src/m2-road.js`, a renderer-neutral geometry builder using the two independently surveyed OSM carriageways and Copernicus elevation adapter.
+- Builds a continuous three-lane surface per direction (3 × 3.75 m lanes) with 1.5 m outer shoulders, lane divider dashes, and continuous edge paint.
+- Mesh output is chunk-friendly data (typed positions, UVs, indices, stations) and is kept separate from STRADA's Italian route/renderer until the integration boundary is validated.
+- Added `strada-engine/tests/m2-road.test.js` for surface continuity, carriageway separation, station endpoints, finite vertices, and invalid input handling.
+- Updated `.github/workflows/survey-m2.yml` so M-2 route/mesh changes run the adapter + mesh tests, full upstream test suite, and production build.
+- **Not yet playable:** this is the M-2 road geometry generator, not yet connected to `Renderer.stream()` / `Landscape` / `Drive`. The current OSM survey covers about 119 km, not the complete Lahore–Islamabad M-2. Keep the Italian route as the default and do not publish this as a Pakistan build until the integration and coverage checks pass.
