@@ -12,7 +12,7 @@ import {tunnelLampColors} from './tunnels-light.js'
 import {M2_SURVEY_LENGTH,M2_ROAD_STEP} from './m2-road.js'
 import {buildM2RoadChunk} from './m2-road.js'
 import {createM2RoadGeometries} from './m2-road-three.js'
-import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
+import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp,M2_ROUTE} from './route.js'
 
 const V=T.Vector3
 const zinc=[.302,.314,.322], black=[.071,.068,.064], concrete=[.507,.478,.421], dark=[.137,.148,.157]
@@ -212,7 +212,31 @@ function joinBanks(packet,start,end){
   }
 }
 
+function m2RoadData(start){
+  if(start<0||start>=M2_SURVEY_LENGTH)return []
+  const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
+  const data=[]
+  for(const carriageway of [0,1]){
+    const packet=buildM2RoadChunk(carriageway,start,end,M2_ROAD_STEP)
+    const {road,paint}=createM2RoadGeometries(packet)
+    paint?.dispose()
+    data.push({name:'road',packet:{
+      position:road.attributes.position.array,
+      normal:road.attributes.normal.array,
+      uv:road.attributes.uv.array,
+      tone:road.attributes.tone.array,
+      index:road.index.array,
+      center:road.boundingSphere.center.toArray(),
+      radius:road.boundingSphere.radius,
+      m2Road:true
+    }})
+    road.dispose()
+  }
+  return data
+}
+
 export function roadData(start){
+  if(M2_ROUTE)return m2RoadData(start)
   const end=start+CHUNK
   const data=[]
   const b=new Batch(),hill=new Batch(),road=new Batch(),sig=new Batch()
@@ -278,7 +302,7 @@ export function corridor(start,materials,data=roadData(start)){
       geometry.setDrawRange(0,packet.index.length)
     }else geometry.setIndex(new T.BufferAttribute(packet.index,1))
     geometry.boundingSphere=new T.Sphere(new V().fromArray(packet.center),packet.radius)
-    const mesh=new T.Mesh(geometry,materials[name])
+    const mesh=new T.Mesh(geometry,packet.m2Road?materials.m2Road:materials[name])
     mesh.name=name
     if(name==='road')g.userData.asphalt=packet.position
     if(name==='sign'){
