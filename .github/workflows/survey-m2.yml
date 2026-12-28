@@ -10,7 +10,9 @@ on:
       - 'strada-engine/tools/build-m2-route.mjs'
       - 'strada-engine/tools/fetch-m2-elevation.mjs'
       - 'strada-engine/src/m2-route.js'
+      - 'strada-engine/src/m2-road.js'
       - 'strada-engine/tests/m2-route*.test.js'
+      - 'strada-engine/tests/m2-road.test.js'
 
 permissions:
   contents: write
@@ -34,9 +36,9 @@ jobs:
         run: node strada-engine/tools/build-m2-route.mjs
       - name: Fetch Copernicus DEM elevation profile
         run: node strada-engine/tools/fetch-m2-elevation.mjs
-      - name: Run route geometry tests
+      - name: Run M-2 route and road mesh tests
         working-directory: strada-engine
-        run: node --test tests/m2-route.test.js
+        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js
       - name: Install STRADA dependencies
         working-directory: strada-engine
         run: npm ci
