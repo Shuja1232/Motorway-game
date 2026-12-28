@@ -170,3 +170,12 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - The mapped endpoint is approximately 33.5911088 N, 72.8694744 E near Thalian / Islamabad approach. The game route remains bounded at this surveyed endpoint.
 - Updated `m2-corridor.json` to distinguish the NHMP 367 km provisional advisory length from the 350.1 km OSM-measured dataset; the ~16.9 km discrepancy is explicitly unresolved.
 - The latest validation workflow is being rerun against the newly committed 350 km data and the route-map changes.
+
+
+## Long-route replay and route-map corrections
+
+- Updated the route map to profile the full active route length, scale its elevation chart to the actual route elevation range, and mark the five approximate service areas.
+- Replaced the original fixed 24 km / 4 km marker assumptions with the active route length and dynamic 20 km sectors.
+- Fixed the inherited ghost replay codec for long routes: the original 24-bit centimetre field could only represent about 167.8 km. Pakistan mode now stores 3 cm distance units and a 10 m route tag while preserving the original 16-byte sample size; original STRADA replay format remains unchanged.
+- Added tests for 350 km replay distance encoding and route-length validation.
+- Added a headless Chromium smoke test to load the actual Pakistan build with software WebGL, wait for the game-ready state, check the Pakistan route label, and archive a screenshot artifact for inspection.
