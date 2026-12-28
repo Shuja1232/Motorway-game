@@ -99,3 +99,12 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - Added `strada-engine/tests/m2-road.test.js` for surface continuity, carriageway separation, station endpoints, finite vertices, and invalid input handling.
 - Updated `.github/workflows/survey-m2.yml` so M-2 route/mesh changes run the adapter + mesh tests, full upstream test suite, and production build.
 - **Not yet playable:** this is the M-2 road geometry generator, not yet connected to `Renderer.stream()` / `Landscape` / `Drive`. The current OSM survey covers about 119 km, not the complete Lahore–Islamabad M-2. Keep the Italian route as the default and do not publish this as a Pakistan build until the integration and coverage checks pass.
+
+
+## Renderer-streaming road geometry and travel direction (2026-12-29)
+
+- The M-2 mesh generator now supports bounded station intervals, so the renderer can request individual 80 m chunks instead of allocating the entire surveyed segment at once.
+- Lane paint is emitted as real 11 cm-wide geometry, not coincident zero-width vertex pairs. Asphalt and paint triangle winding is covered by upward-facing normal tests.
+- Added direction-aware sampling for both journeys. The OSM compiler normalizes both carriageway polylines from Lahore toward Islamabad; `sampleM2Travel` reverses chainage and heading for Islamabad-to-Lahore driving.
+- CI confirmed a full upstream STRADA test suite and production build passed on commit `99a5b0c2` (before the additional winding/direction assertions). Newer geometry and direction assertions are being re-run after the lane-paint width correction.
+- Still not connected to the live renderer/Drive; this is a validated geometry and route-data layer, not a playable Pakistan build.
