@@ -198,8 +198,11 @@ carModelLoader.load(CAR_MODEL_URL,gltf=>{
  realisticTemplate.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material.side=T.DoubleSide;o.material.needsUpdate=true}}});
  // Replace only ordinary cars; buses and trucks retain their own silhouettes.
  for(const c of traffic){if(!c.big)c.g=upgradeToRealistic(c.g)}
- // Keep the detailed built-in player sedan; the optional CDN model is traffic-only.
- console.info('CC0 Realistic Modern Car loaded for M2 Safar.');
+ // Upgrade ordinary traffic and the player's Sedan with the same loaded 3D model.
+ for(const c of traffic){if(!c.big)c.g=upgradeToRealistic(c.g)}
+ // If the player started before the model finished downloading, swap it in now.
+ if(on && sel.car===0 && me){me=upgradeToRealistic(me)}
+ console.info('CC0 3D sedan loaded; player Sedan upgrade applied when selected.');
 },undefined,err=>console.warn('Realistic car model could not load; procedural fallback remains active.',err));
 
 function buildPremiumSedan(color='#e9e9e9'){
