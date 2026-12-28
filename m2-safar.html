@@ -18,13 +18,13 @@ h1{margin:0;font-size:30px;border:3px solid #fff;border-radius:8px;padding:6px 2
 #hud{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;text-shadow:0 1px 4px #000}
 #spd{font-size:38px}
 #sign{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#0b5a34;border:2px solid #fff;border-radius:8px;padding:6px 16px;white-space:nowrap}
-#tools{position:fixed;right:8px;top:calc(56px + env(safe-area-inset-top,0px));display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:96vw}#tools button{padding:7px 9px;font-size:12px}
+#tools{position:fixed;right:8px;top:calc(56px + env(safe-area-inset-top,0px));display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:96vw}#tools button{padding:7px 9px;font-size:12px}#horn{background:#9b351f}#lights.active{background:#e8b33a;color:#111}#sound.muted{background:#555}
 #spd{font-size:34px}
 #g,#b{font-size:18px;padding:0}
 @media (orientation:portrait){#hud{bottom:auto;top:calc(116px + env(safe-area-inset-top,0px))}#l,#r,#g,#b{width:68px}#r{left:calc(90px + env(safe-area-inset-left,0px))}#b{right:calc(90px + env(safe-area-inset-right,0px))}}
 </style></head><body>
 <div id="ui" hidden><div id="sign"></div><div id="hud"><div id="spd">0</div><div id="info"></div></div>
-<div id="tools"><button id="cam">Camera</button><button id="turn">U-turn</button><button id="weather">Rain: Off</button><button id="time">Day</button><button id="home">Menu</button></div>
+<div id="tools"><button id="cam">Camera</button><button id="horn">Horn</button><button id="lights">Lights: Off</button><button id="sound">Sound: On</button><button id="turn">U-turn</button><button id="weather">Rain: Off</button><button id="time">Day</button><button id="home">Menu</button></div>
 <button class="p" id="l">◀</button><button class="p" id="r">▶</button><button class="p" id="b">Brake</button><button class="p" id="g">Gas</button></div>
 <div id="menu"><h1>M2 Safar</h1><div class="row" id="dir"></div><div class="row" id="car"></div><div class="row" id="q"></div><button id="go" class="on">Safar shuru karo</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -146,18 +146,74 @@ try{
 
 const lamp=new T.MeshStandardMaterial({color:0x990000,emissive:0x660000});
 const cols=['#e9e9e9','#b8bcc2','#1c1c1f','#8d1f1f','#1f3f77'];
-const traffic=[];for(let i=0;i<60;i++){const type=i%8==0?3:i%7==0?4:i%3,dir=i%2?1:-1;const g=vehicle(type,cols[i%5]);S.add(g);
+const traffic=[];for(let i=0;i<104;i++){const type=i%8==0?3:i%7==0?4:i%3,dir=i%2?1:-1;const g=vehicle(type,cols[i%5]);S.add(g);
  traffic.push({big:type>2,g,dir,s:rnd(0,L),lane:dir*-[4.5,9,13.4][type>2?2:i%3],v:type>2?rnd(16,20):rnd(22,31)});g.rotation.y=dir>0?0:Math.PI}
-let me,x,s,a,v,fuel,view=0,on=false,steer=0;
+let me,x,s,a,v,fuel,view=0,on=false,steer=0,lightsOn=false,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
+function initAudio(){
+ if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ audioCtx=new AC();engineGain=audioCtx.createGain();engineGain.gain.value=0;
+ const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=260;
+ engineOsc1=audioCtx.createOscillator();engineOsc2=audioCtx.createOscillator();
+ engineOsc1.type='sawtooth';engineOsc2.type='triangle';engineOsc1.frequency.value=55;engineOsc2.frequency.value=56;
+ engineOsc1.connect(filter);engineOsc2.connect(filter);filter.connect(engineGain);engineGain.connect(audioCtx.destination);
+ engineOsc1.start();engineOsc2.start();
+}
+function engineSound(){
+ if(!audioCtx||!engineGain)return;
+ const speed=Math.abs(v||0),throttle=K.g?1:0;
+ engineOsc1.frequency.setTargetAtTime(48+speed*2.7+throttle*24,audioCtx.currentTime,.08);
+ engineOsc2.frequency.setTargetAtTime(49+speed*2.72+throttle*25,audioCtx.currentTime,.08);
+ engineGain.gain.setTargetAtTime(on?.035+Math.min(speed/60,.06):0,audioCtx.currentTime,.12);
+}
+function hornStart(){
+ if(!audioCtx||audioCtx.state!=='running'||hornNodes.length)return;
+ const g=audioCtx.createGain();g.gain.value=.0001;g.connect(audioCtx.destination);
+ const o1=audioCtx.createOscillator(),o2=audioCtx.createOscillator();o1.type=o2.type='sawtooth';o1.frequency.value=390;o2.frequency.value=490;
+ const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1250;o1.connect(filter);o2.connect(filter);filter.connect(g);
+ o1.start();o2.start();g.gain.setTargetAtTime(.12,audioCtx.currentTime,.035);hornNodes=[o1,o2,g];
+}
+function hornStop(){if(!hornNodes.length||!audioCtx)return;const [o1,o2,g]=hornNodes;g.gain.setTargetAtTime(.0001,audioCtx.currentTime,.06);o1.stop(audioCtx.currentTime+.25);o2.stop(audioCtx.currentTime+.25);hornNodes=[]}
+function setLights(force){lightsOn=force===undefined?!lightsOn:force;if(!me)return;
+ if(me.userData.headlamps)me.userData.headlamps.forEach(l=>l.visible=lightsOn);
+ $('lights').textContent=lightsOn?'Lights: On':'Lights: Off';$('lights').classList.toggle('active',lightsOn);
+}
+function addPlayerDetails(car){
+ const dash=new T.Group();dash.visible=false;
+ const dm=new T.MeshStandardMaterial({color:0x171b20,roughness:.48,metalness:.18});
+ const trim=new T.MeshStandardMaterial({color:0x777d82,roughness:.28,metalness:.72});
+ const screen=new T.MeshStandardMaterial({color:0x102a32,emissive:0x071b20,roughness:.2});
+ const add=(geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);dash.add(m);return m};
+ add(new T.BoxGeometry(1.75,.22,.55),dm,0,.77,-.58);
+ add(new T.BoxGeometry(.55,.28,.08),screen,0,.91,-.78);
+ add(new T.BoxGeometry(.34,.05,.06),trim,0,.71,-.84);
+ const wheel=new T.Mesh(new T.TorusGeometry(.29,.045,10,28),dm);wheel.position.set(0,1.02,-.2);dash.add(wheel);
+ const hub=add(new T.CylinderGeometry(.075,.075,.06,16),trim,0,1.02,-.2);hub.rotation.x=Math.PI/2;
+ for(const side of[-1,1]){add(new T.BoxGeometry(.22,.12,.18),dm,side*.66,.91,-.5);add(new T.BoxGeometry(.18,.1,.06),screen,side*.66,.93,-.6)}
+ car.add(dash);car.userData.dashboard=dash;
+ const lamps=[];
+ for(const side of[-1,1]){
+  const spot=new T.SpotLight(0xddeaff,8,115,Math.PI/7,0.48,1.4);spot.position.set(side*.57,.72,-1.72);
+  const target=new T.Object3D();target.position.set(side*1.2,.15,-48);car.add(target);spot.target=target;car.add(spot);lamps.push(spot);
+  const lens=new T.Mesh(new T.BoxGeometry(.42,.13,.06),new T.MeshStandardMaterial({color:0xfff1c5,emissive:0xffd66a,emissiveIntensity:.0}));
+  lens.position.set(side*.62,.72,-2.12);car.add(lens);lamps.push({visible:false,lens});
+ }
+ car.userData.headlamps=lamps;setLights(false);
+}
 const K={};
 for(const id of['l','r','g','b']){const e=$(id);e.onpointerdown=ev=>{e.setPointerCapture(ev.pointerId);K[id]=1};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>K[id]=0}
+$('horn').onpointerdown=ev=>{ev.preventDefault();initAudio();hornStart()};$('horn').onpointerup=$('horn').onpointercancel=$('horn').onlostpointercapture=hornStop;
+$('lights').onclick=()=>setLights();
+$('sound').onclick=()=>{if(!audioCtx)initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();const muted=$('sound').classList.toggle('muted');$('sound').textContent=muted?'Sound: Off':'Sound: On';if(muted&&engineGain)engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.05);};
+onkeydown=e=>{if(keys[e.key])K[keys[e.key]]=1;if(e.key.toLowerCase()==='h'){initAudio();hornStart()}};
+onkeyup=e=>{if(keys[e.key])K[keys[e.key]]=0;if(e.key.toLowerCase()==='h')hornStop()};
 const keys={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b'};
-onkeydown=e=>{if(keys[e.key])K[keys[e.key]]=1};onkeyup=e=>{if(keys[e.key])K[keys[e.key]]=0};
+
 function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);
 $('go').onclick=()=>{qualityMode=['ultra','high','medium'][sel.q];applyQuality();size();
- if(me)S.remove(me);me=vehicle(sel.car,'#e9e9e9');S.add(me);s=sel.dir?L-30:30;a=sel.dir?Math.PI:0;x=cx(s)+(sel.dir?9:-9);v=0;fuel=100;on=true;$('menu').style.display='none';$('ui').hidden=false};
+ initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();if(me)S.remove(me);me=vehicle(sel.car,'#e9e9e9');S.add(me);addPlayerDetails(me);s=sel.dir?L-30:30;a=sel.dir?Math.PI:0;x=cx(s)+(sel.dir?9:-9);v=0;fuel=100;on=true;$('menu').style.display='none';$('ui').hidden=false};
 $('home').onclick=()=>{on=false;$('menu').style.display='flex';$('ui').hidden=true};
-$('cam').onclick=()=>view=(view+1)%3;
+$('cam').onclick=()=>{view=(view+1)%4;if(me&&me.userData.dashboard)me.userData.dashboard.visible=view===3;me.visible=view!==3;$('cam').textContent=view===3?'Camera: Interior':'Camera'};
 $('turn').onclick=()=>{a=Math.cos(a)>0?Math.PI:0;x=cx(s)+(a?9:-9);v=0};
 
 // Weather and lighting controls (mobile-friendly, no extra asset downloads)
@@ -174,7 +230,7 @@ let rainy=false,night=false,rain;
 
 let last=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05)||0;last=t;if(!me)return;
- if(on){if(rainy){const ar=rain.geometry.attributes.position.array;for(let i=0;i<ar.length;i+=3){ar[i+1]-=dt*85;if(ar[i+1]<0){ar[i]=x+(Math.random()-.5)*95;ar[i+1]=rnd(28,58);ar[i+2]=-s+(Math.random()-.5)*150}}rain.geometry.attributes.position.needsUpdate=true;rain.position.set(0,0,0)}steer+=((K.r|0)-(K.l|0)-steer)*Math.min(1,dt*6);
+ if(on){engineSound();if(rainy){const ar=rain.geometry.attributes.position.array;for(let i=0;i<ar.length;i+=3){ar[i+1]-=dt*85;if(ar[i+1]<0){ar[i]=x+(Math.random()-.5)*95;ar[i+1]=rnd(28,58);ar[i+2]=-s+(Math.random()-.5)*150}}rain.geometry.attributes.position.needsUpdate=true;rain.position.set(0,0,0)}steer+=((K.r|0)-(K.l|0)-steer)*Math.min(1,dt*6);
   if(K.g&&fuel>0)v+=(13-v*.18)*dt;else v-=Math.sign(v)*Math.min(Math.abs(v),1.5*dt);
   if(K.b){if(v>.3)v-=22*dt;else v=Math.max(v-5*dt,-8)}
   a+=steer*dt*Math.max(-1,Math.min(1,v/8))*(1.1-Math.min(Math.abs(v),55)/80);
@@ -189,9 +245,11 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05
   const nx=places.filter(p=>Math.cos(a)>0?p[0]>s+5:p[0]<s-5);const p=Math.cos(a)>0?nx[0]:nx[nx.length-1];
   $('sign').textContent=p?p[1]+' '+(Math.abs(p[0]-s)/1000).toFixed(1)+' km':'Manzil aa gayi, mubarak!';
   $('spd').textContent=Math.round(Math.abs(v)*3.6);$('info').textContent=(v<-.3?'R, ':'')+'km/h, fuel '+Math.round(fuel)+'%'}
- me.position.set(x,0,-s);me.rotation.y=-a;
- const f=Math.sin(a),h=-Math.cos(a),[back,up]=[[9,3.6],[16,7],[-.2,1.9]][view];
- C.position.set(x-f*back,up,-s-h*back);C.lookAt(x+f*12,1.3,-s+h*12);me.visible=view<2;
+ me.position.set(x,0,-s);me.rotation.y=-a;if(me.userData.dashboard)me.userData.dashboard.rotation.y=steer*.12;
+ const f=Math.sin(a),h=-Math.cos(a);
+ if(view===3){C.position.set(x+f*.12,1.28,-s-h*.48);C.lookAt(x+f*35,1.27,-s+h*35);me.visible=true}
+ else{const [back,up]=[[9,3.6],[16,7],[-.2,1.9]][view];C.position.set(x-f*back,up,-s-h*back);C.lookAt(x+f*12,1.3,-s+h*12);me.visible=true}
+ if(me.userData.dashboard)me.userData.dashboard.visible=view===3;
  sky.position.copy(C.position);sun.position.set(x+40,60,-s+25);sun.target.position.set(x,0,-s);R.render(S,C)}
 requestAnimationFrame(loop);
 </script></body></html>
