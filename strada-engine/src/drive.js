@@ -3,7 +3,7 @@ import {stepCoat} from './patina.js'
 import {RailHistory} from './rails.js'
 import {resetRide} from './ride.js'
 import {lineup} from './motor.js'
-import {clamp,heading,stageAt,STAGE,LENGTH} from './route.js'
+import {clamp,heading,stageAt,STAGE,LENGTH,M2_ROUTE} from './route.js'
 import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
@@ -18,6 +18,7 @@ const emptyInput={throttle:0,brake:0,turn:0,hand:0}
 function subdivisions(s,dt){
   let speed=0
   for(const other of s.nearby){
+    if(M2_ROUTE&&other.sign<0)continue
     if(abs(other.d-s.d)>7.1)break
     if(abs(other.l-s.l)>2.43+abs(sin(s.yaw))*2.3+abs(sin(other.yaw))*2.3)continue
     speed=max(speed,abs(s.vel-other.sign*other.speed)+abs(s.lat)+abs(other.sideVel))
@@ -97,7 +98,7 @@ export class Drive {
     let d=this.d
     for(let i=0;i<21;i++){
       const occupied=this.nearby.some(t=>{
-        if(!t.active||abs(t.l-l)>2.57)return false
+        if(!t.active||(M2_ROUTE&&t.sign<0)||abs(t.l-l)>2.57)return false
         const gap=(d-t.d)*t.sign
         if(t.wrecked)return abs(gap)<18
         return gap> -6.2&&gap<7.4+max(0,t.speed)*1.31
@@ -240,6 +241,7 @@ export class Drive {
       this.updateTraffic(h)
       for(const other of this.nearby){
         if(abs(other.d-this.d)>5.49)break
+        if(M2_ROUTE&&other.sign<0)continue
         if(!other.finished&&(!other.remote||this.pair?.solid))vehicleContact(this,other)
       }
       barrierContact(this)
