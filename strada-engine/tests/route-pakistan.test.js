@@ -39,7 +39,7 @@ test('Pakistan road width constants represent three lanes per carriageway',()=>{
 test('opposing traffic uses its own surveyed carriageway and reverse heading',()=>{
   const north=roadPoint(1200,0,0,new Vector3())
   const south=roadPointForTravel(1200,0,0,new Vector3(),-1)
-  const a=sampleM2Travel(1200,0,'lahore-islamabad')
+  const a=sampleM2(1200,0)
   const b=sampleM2(1200,1)
   assert.ok(Math.hypot(north.x-south.x,north.z-south.z)>8)
   const northHeading=headingForTravel(1200,1)
