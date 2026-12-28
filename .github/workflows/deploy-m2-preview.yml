@@ -1,3 +1,4 @@
+# Registered on main as well so GitHub exposes the workflow for this isolated branch.
 name: Deploy M-2 Safar preview (keep existing site)
 
 on:
