@@ -26,6 +26,7 @@ on:
       - 'strada-engine/src/plates.js'
       - 'strada-engine/src/route-pakistan.js'
       - 'strada-engine/src/route.js'
+      - 'strada-engine/tools/smoke-pakistan-browser.mjs'
       - 'strada-engine/vite.config.js'
       - 'strada-engine/package.json'
       - 'strada-engine/src/surface.js'
@@ -67,3 +68,12 @@ jobs:
       - name: Verify isolated Pakistan route build
         working-directory: strada-engine
         run: npm run build:pakistan
+      - name: Install browser smoke dependency
+        working-directory: strada-engine
+        run: npm install --no-save playwright
+      - name: Install headless Chromium
+        working-directory: strada-engine
+        run: npx playwright install --with-deps chromium
+      - name: Smoke-test Pakistan route in a browser
+        working-directory: strada-engine
+        run: node tools/smoke-pakistan-browser.mjs
