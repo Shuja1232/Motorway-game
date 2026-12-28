@@ -137,7 +137,10 @@ function upgradeToRealistic(old){
  if(!old||!realisticTemplate)return old;
  const replacement=buildRealisticCar();
  replacement.position.copy(old.position); replacement.rotation.copy(old.rotation);
- replacement.visible=old.visible;\n // Keep the cockpit and light objects when the optional 3D car replaces the fallback.\n for(const key of ['dashboard','headlamps','headlampTargets']){if(old.userData&&old.userData[key]){replacement.userData[key]=old.userData[key];if(key==='dashboard')replacement.add(old.userData[key]);else if(key==='headlamps')old.userData[key].forEach(item=>{if(item.isSpotLight)replacement.add(item);else if(item.lens)replacement.add(item.lens)});else old.userData[key].forEach(item=>replacement.add(item));}}\n S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
+ replacement.visible=old.visible;
+ // Keep the cockpit and light objects when the optional 3D car replaces the fallback.
+ for(const key of ['dashboard','headlamps','headlampTargets']){if(old.userData&&old.userData[key]){replacement.userData[key]=old.userData[key];if(key==='dashboard')replacement.add(old.userData[key]);else if(key==='headlamps')old.userData[key].forEach(item=>{if(item.isSpotLight)replacement.add(item);else if(item.lens)replacement.add(item.lens)});else old.userData[key].forEach(item=>replacement.add(item));}}
+ S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
 }
 try{
  const gltfLoader=new T.GLTFLoader();
@@ -206,7 +209,9 @@ function addPlayerDetails(car){
 }
 const K={};
 for(const id of['l','r','g','b']){const e=$(id);e.onpointerdown=ev=>{e.setPointerCapture(ev.pointerId);K[id]=1};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>K[id]=0}
-function bindHornButton(el){el.onpointerdown=ev=>{ev.preventDefault();if(el.setPointerCapture)try{el.setPointerCapture(ev.pointerId)}catch(_){}initAudio();hornStart()};el.onpointerup=el.onpointercancel=el.onlostpointercapture=hornStop}\nbindHornButton($('horn'));bindHornButton($('quickHorn'));\n$('lights').onclick=()=>setLights();$('quickLights').onclick=()=>setLights();
+function bindHornButton(el){el.onpointerdown=ev=>{ev.preventDefault();if(el.setPointerCapture)try{el.setPointerCapture(ev.pointerId)}catch(_){}initAudio();hornStart()};el.onpointerup=el.onpointercancel=el.onlostpointercapture=hornStop}
+bindHornButton($('horn'));bindHornButton($('quickHorn'));
+$('lights').onclick=()=>setLights();$('quickLights').onclick=()=>setLights();
 $('sound').onclick=()=>{if(!audioCtx)initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();soundEnabled=!soundEnabled;$('sound').classList.toggle('muted',!soundEnabled);$('sound').textContent=soundEnabled?'Sound: On':'Sound: Off';if(!soundEnabled){hornStop();if(engineGain)engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.05)}};
 onkeydown=e=>{if(keys[e.key])K[keys[e.key]]=1;if(e.key.toLowerCase()==='h'){initAudio();hornStart()}};
 onkeyup=e=>{if(keys[e.key])K[keys[e.key]]=0;if(e.key.toLowerCase()==='h')hornStop()};
