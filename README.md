@@ -14,13 +14,14 @@ Open `m2-safar.html` in a browser or deploy this repository with Cloudflare Page
 - Three camera views
 - **New:** rain toggle with animated rainfall and denser mist
 - **New:** day/night lighting toggle
+- **New:** CC0 realistic sedan GLB (1.9 MB, embedded PBR textures) loads for the Sedan choice and matching sedan traffic, with procedural fallback if the asset/CDN is unavailable; buses and trucks retain separate models
 - Mobile-sized camera and weather controls
 
 ## Performance
 The world is generated from lightweight Three.js geometry and instanced trees. This keeps the first version relatively small for iPhone/iPad. The quality selector changes renderer pixel ratio and shadows.
 
 ## 3D asset plan
-The current vehicle bodies are procedural placeholders, not Toyota-licensed or photorealistic vehicle models. The next asset pass should add optimized GLB vehicles and Pakistani roadside props, then test them on iPhone/iPad before increasing detail.
+The first external vehicle asset is now integrated: a generic CC0 realistic sedan GLB from Mint (not a Toyota/Corolla model). It is loaded on demand from Mint's CDN through Three.js r128 GLTFLoader, with the original procedural model retained as a fallback. Next: add distinct SUV/hatchback/bus/truck GLBs and then authentic Pakistani roadside props. The browser build still needs real iPhone/iPad testing.
 
 Potential public-domain/CC0 sources to review before integrating:
 - [Mint CC0 vehicle models](https://mint.gg/free-3d-car-models)
@@ -30,7 +31,7 @@ Potential public-domain/CC0 sources to review before integrating:
 Only assets with clear redistribution terms should be committed. Large GLB files should be optimized and loaded on demand.
 
 ## Roadmap
-1. Replace placeholder traffic/player cars with optimized, licensed GLB models.
+1. Add distinct optimized GLB models for crossover, hatchback, bus and truck; validate the sedan GLB's orientation and scale on iPhone/iPad.
 2. Add more authentic M-2 interchanges, toll plaza lanes, fuel stations and rest-area layouts.
 3. Improve vehicle handling, collisions, traffic lane changes and stopping/fuel interactions.
 4. Add rain-wet road reflections and improve night lighting.
