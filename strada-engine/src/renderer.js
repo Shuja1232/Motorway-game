@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {M2_ROUTE} from './route.js'
 import {boscoData} from './bosco.js'
 import {handheld,SurfaceImages} from './surface-images.js'
 import {prepareCoachView,beginCoachView} from './coach-lod.js'
