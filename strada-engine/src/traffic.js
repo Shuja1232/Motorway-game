@@ -14,11 +14,11 @@ function createCar(rng,d,dir){
   const speed=15.71+rng()*7.45
   const variant=variantAt(id,d,dir)
   return {
-    id,variant,d,sign:dir,l:dir*(1.93+rng()*.164),speed,tint:localTint(id,variant,Math.floor(rng()*8)),
+    id,variant,d,sign:dir,l:M2_ROUTE?1.93+rng()*.164:dir*(1.93+rng()*.164),speed,tint:localTint(id,variant,Math.floor(rng()*8)),
     desired:speed,travel:0,brake:0,coast:0,phase:rng()*6.28,delay:0,passed:false,active:true,
     wrecked:false,sideVel:0,yaw:0,rot:dir*speed*(M2_ROUTE?curveForTravel(d,dir):curve(d)),steer:0,roll:0,pitch:0,
     engineDamage:0,tyreDamage:[0,0,0,0],
-    throttle:.16,targetSpeed:speed,targetLane:2.021*dir
+    throttle:.16,targetSpeed:speed,targetLane:M2_ROUTE?2.021:2.021*dir
   }
 }
 function spacing(rng,dir){return dir===1?334+rng()*235:460+rng()*313}
@@ -137,7 +137,7 @@ function plan(s){
       lane=max(lane,2.426)
     }
     t.targetSpeed=target
-    t.targetLane=lane*direction
+    t.targetLane=M2_ROUTE?lane:lane*direction
   }
 }
 function passCandidate(s,blocked,grip){
@@ -263,7 +263,7 @@ export function updateTraffic(s,dt){
     s.pair.step(s,dt)
     s.traffic[0]=t
     s.traffic.length=1
-    if(t.active&&abs(t.d-s.d)<570)near.push(t)
+    if(t.active&&abs(t.d-s.d)<570&&(!M2_ROUTE||t.sign>0))near.push(t)
     return
   }
   if(!s.trafficEnabled||s.racing){
@@ -288,6 +288,7 @@ export function updateTraffic(s,dt){
     const gap=t.d-s.d
     if(abs(gap)>462)continue
     for(const other of near){
+      if(M2_ROUTE&&other.sign!==t.sign)continue
       if(abs(t.d-other.d)<5.5)vehicleContact(other,t,false)
     }
     if(!t.railPaint&&abs(t.l)>2.38)t.railPaint=paint(t.tint).toArray()
