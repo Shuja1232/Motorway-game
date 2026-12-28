@@ -279,6 +279,7 @@ export function roadData(start){
 export function corridor(start,materials,data=roadData(start)){
   const g=new T.Group()
   g.name='Strada • '+start+' m'
+  const asphalt=[]
   for(const {name,packet} of data){
     const geometry=new T.BufferGeometry()
     for(const key of ['position','normal','uv','tone']){
@@ -304,7 +305,7 @@ export function corridor(start,materials,data=roadData(start)){
     geometry.boundingSphere=new T.Sphere(new V().fromArray(packet.center),packet.radius)
     const mesh=new T.Mesh(geometry,packet.m2Road?materials.m2Road:materials[name])
     mesh.name=name
-    if(name==='road')g.userData.asphalt=packet.position
+    if(name==='road'&&packet.position)asphalt.push(packet.position)
     if(name==='sign'){
       mesh.userData.far=packet.far
       g.userData.panel=mesh.geometry
@@ -323,6 +324,14 @@ export function corridor(start,materials,data=roadData(start)){
       g.userData.bankDepth=z
       g.add(z)
     }
+  }
+  if(asphalt.length===1)g.userData.asphalt=asphalt[0]
+  else if(asphalt.length>1){
+    const size=asphalt.reduce((n,a)=>n+a.length,0)
+    const combined=new Float32Array(size)
+    let offset=0
+    for(const points of asphalt){combined.set(points,offset);offset+=points.length}
+    g.userData.asphalt=combined
   }
   return g
 }
