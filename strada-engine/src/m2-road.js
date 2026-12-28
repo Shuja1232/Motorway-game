@@ -19,7 +19,7 @@ function pointAt(station,offset,carriageway){
  * mesh packet. The outer shoulders and three 3.75 m lanes share one continuous
  * surface; lane/edge paint is returned separately for material control.
  */
-export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endStation=M2_SURVEY_LENGTH){
+export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endStation=M2_SURVEY_LENGTH,includePaint=true){
   if(!Number.isInteger(carriageway)||carriageway<0||carriageway>1)throw new RangeError('Unknown M-2 carriageway')
   if(!Number.isFinite(step)||step<2||step>50)throw new RangeError('Road sample step must be between 2 and 50 metres')
   if(!Number.isFinite(startStation)||!Number.isFinite(endStation)||startStation<0||endStation>M2_SURVEY_LENGTH||endStation<=startStation)throw new RangeError('Road chunk stations must be within the surveyed route')
@@ -50,7 +50,7 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endSt
     {offset:M2_LANE_WIDTH/2,dashed:true},
     {offset:M2_LANES*M2_LANE_WIDTH/2,dashed:false}
   ]
-  for(const {offset,dashed} of paintLines){
+  if(includePaint)for(const {offset,dashed} of paintLines){
     for(let d=startStation;d<endStation;d+=2){
       if(!dashed||d%18<6){
         const p=pointAt(Math.max(startStation,d),offset,carriageway),q=pointAt(Math.min(endStation,d+2),offset,carriageway)
@@ -71,11 +71,11 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endSt
   }
 }
 
-export function buildM2RoadPair(step=M2_ROAD_STEP,startStation=0,endStation=M2_SURVEY_LENGTH){
-  return [buildM2Road(0,step,startStation,endStation),buildM2Road(1,step,startStation,endStation)]
+export function buildM2RoadPair(step=M2_ROAD_STEP,startStation=0,endStation=M2_SURVEY_LENGTH,includePaint=true){
+  return [buildM2Road(0,step,startStation,endStation,includePaint),buildM2Road(1,step,startStation,endStation,includePaint)]
 }
 
 /** Build just one streamed 80 m STRADA chunk (or another requested interval). */
-export function buildM2RoadChunk(carriageway,startStation,endStation,step=M2_ROAD_STEP){
-  return buildM2Road(carriageway,step,startStation,endStation)
+export function buildM2RoadChunk(carriageway,startStation,endStation,step=M2_ROAD_STEP,includePaint=true){
+  return buildM2Road(carriageway,step,startStation,endStation,includePaint)
 }
