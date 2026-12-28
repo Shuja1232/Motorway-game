@@ -4,10 +4,10 @@
   "name": "Lahore–Islamabad Motorway (M-2)",
   "direction": "northbound",
   "chainage_origin": "Ravi Toll Plaza / Lahore end (working reference; exact route origin to be reconciled with official chainage boards)",
-  "chainage_destination": "Zero Point / Islamabad end (working reference)",
+  "chainage_destination": "Thalian Interchange / Islamabad approach (current OSM endpoint; exact official destination chainage remains to be reconciled)",
   "working_length_km": 367,
   "length_status": "provisional",
-  "length_note": "NHMP travel advisory currently describes M-2 as 367 km. Other published sources quote 357 km or 375 km; use mapped route geometry and official kilometre markers to settle the game route length before final terrain authoring.",
+  "length_note": "NHMP travel advisory describes M-2 as 367 km. The committed connected OSM carriageways measure 350.122 km and 350.113 km, with a matching 350.113 km DEM profile ending near Thalian. The approximately 16.9 km discrepancy remains unresolved; the game must use only surveyed geometry and must not extrapolate to Zero Point.",
   "carriageways": 2,
   "lanes_per_carriageway": 3,
   "verified_landmarks": [
@@ -101,12 +101,14 @@
     }
   ],
   "structures": {
-    "major_river_crossings_exactly_mapped": 1,
+    "major_river_crossings_exactly_mapped": 0,
     "additional_river_and_drain_bridge_inventory": {
       "reported_total": 8,
       "status": "corridor_inventory_requires_individual_geolocation",
       "note": "A contractor portfolio reports eight river/drain bridges on the M-2 project; identify each crossing from OSM/NHA alignment and aerial imagery before modelling."
-    }
+    },
+    "major_river_crossings_geography_confirmed": 1,
+    "ravi_bridge_chainage_status": "confirmed_geography_exact_chainage_pending"
   },
   "modelling_rules": [
     "Do not place a named river, lake, bridge, service area or interchange at an invented chainage.",
@@ -146,5 +148,11 @@
       "url": "https://fwosmartmotorways.com/m2.php",
       "supports": "Names the five full service-area locations on each side: Sukheki, Sial, Bhera, Kallar Kahar and Chakri."
     }
-  ]
+  ],
+  "osm_surveyed_length_km": 350.113,
+  "osm_surveyed_end_coordinate": {
+    "latitude": 33.5911088,
+    "longitude": 72.8694744
+  },
+  "osm_survey_status": "two_connected_carriageways_and_dem_profile_committed"
 }
