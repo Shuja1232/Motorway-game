@@ -228,7 +228,7 @@ function moveCar(t,dt){
     t.speed=(u*c+t.sideVel*r)*drag
     t.sideVel=(t.sideVel*c-u*r)*drag
   }else{
-    const steer=clamp((t.targetLane-t.l)*ref*.688,-1.92,1.92)
+    const steer=clamp((t.targetLane-t.l)*(M2_ROUTE?1:ref)*.688,-1.92,1.92)
     const lateral=atan2(steer,max(3,u))
     const recovering=abs(t.yaw)>.37||abs(t.sideVel)>1.72
     const want=recovering?min(t.targetSpeed,6.9):t.targetSpeed
@@ -247,7 +247,7 @@ function moveCar(t,dt){
   }
   const cy=cos(t.yaw),sy=sin(t.yaw)
   const forward=(t.speed*cy-t.sideVel*sy)*ref
-  const right=(t.speed*sy+t.sideVel*cy)*ref
+  const right=(t.speed*sy+t.sideVel*cy)*(M2_ROUTE?1:ref)
   t.d+=forward*dt/max(.82,1-k*t.l)
   t.l+=right*dt
   t.yaw+=t.rot*dt-((M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d))-oldHeading)
