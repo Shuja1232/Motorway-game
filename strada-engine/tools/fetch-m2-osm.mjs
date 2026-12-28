@@ -1,6 +1,6 @@
 import {writeFile,mkdir} from 'node:fs/promises'
 
-const bbox='31.2,73.3,34.1,75.1'
+const bbox='31.2,72.6,34.1,75.1'
 const query=`[out:json][timeout:180];
 (
   way["highway"="motorway"]["ref"~"M-?2"](${bbox});
@@ -29,7 +29,7 @@ if(!payload)throw lastError||new Error('No Overpass endpoint responded')
 const ways=(payload.elements||[]).filter(e=>e.type==='way'&&Array.isArray(e.geometry)&&e.geometry.length>=2)
 if(ways.length<2)throw new Error(`Expected multiple M-2 motorway ways; received ${ways.length}. Refusing to write an incomplete survey.`)
 const all=ways.flatMap(w=>w.geometry)
-if(all.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||p.lat<31.0||p.lat>34.3||p.lon<73.0||p.lon>75.4))
+if(all.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||p.lat<31.0||p.lat>34.3||p.lon<72.3||p.lon>75.4))
   throw new Error('OSM geometry contains coordinates outside the M-2 survey bounds')
 const output={
   schema:'strada-pakistan.m2-osm-ways.v1',
