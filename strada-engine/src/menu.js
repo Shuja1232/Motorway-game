@@ -7,7 +7,7 @@ import {apertures,focusLabels,cabinFocus} from './lens.js'
 import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-views.js'
 import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
-import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName,M2_ROUTE} from './route.js'
+import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName,M2_ROUTE,M2_SERVICE_AREAS} from './route.js'
 import {lineup,colours} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
@@ -31,7 +31,7 @@ function drawRoute(s,imperial,bookmark){
   c.clearRect(0,0,W,H)
   const points=[]
   for(let i=0;i<=480;i++){
-    const d=i*50
+    const d=i/480*LENGTH
     points.push([23+i/480*(W-46),156-.343*altitude(d)])
   }
   c.save()
@@ -58,10 +58,22 @@ function drawRoute(s,imperial,bookmark){
   for(const [color,arr] of [['#fff9',points],['#ffb512',points.slice(0,p+1)]]){
     c.strokeStyle=color;c.beginPath();arr.forEach(([x,y])=>c.lineTo(x,y));c.stroke()
   }
-  for(let j=0;j<=6;j++){
-    const [x,y]=points[j*80]
-    c.fillStyle=j*80<=p?'#ffb512':'#eee';c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fill()
-    c.font='21px Bahnschrift,Arial';c.textAlign='center';c.fillText(imperial?(4*j*.621371).toFixed(j===0?0:1):String(4*j),x,214)
+  const marks=Array.from({length:sections.length+1},(_,j)=>Math.min(j*STAGE,LENGTH))
+  for(let j=0;j<marks.length;j++){
+    const d=marks[j],index=Math.round(480*d/LENGTH),[x,y]=points[index]
+    c.fillStyle=d<=s.d?'#ffb512':'#eee';c.beginPath();c.arc(x,y,5.5,0,Math.PI*2);c.fill()
+    const value=d/1000*(imperial?.621371:1)
+    c.font='12px Bahnschrift,Arial';c.textAlign='center'
+    c.fillText(imperial?value.toFixed(1):String(Math.round(value)),x,214)
+  }
+  if(M2_ROUTE){
+    c.fillStyle='#82e0c0';c.font='11px Bahnschrift,Arial';c.textAlign='center'
+    for(const area of M2_SERVICE_AREAS){
+      if(area.chainageMetres>LENGTH)continue
+      const index=Math.round(480*area.chainageMetres/LENGTH),[x,y]=points[index]
+      c.beginPath();c.arc(x,y-2,4.5,0,Math.PI*2);c.fill()
+      c.fillText(area.name.replace(' Service Area',''),x,y-12)
+    }
   }
   if(bookmark){
     const [x,y]=points[Math.round(480*bookmark/LENGTH)]
