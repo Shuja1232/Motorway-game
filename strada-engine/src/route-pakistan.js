@@ -11,14 +11,11 @@ export const PAVE=5.625
 export const RAIL=7.2
 export const M2_ROUTE=true
 
-export const sections=[
-  {name:'Lahore approach',label:'Lahore',start:0},
-  {name:'Ravi corridor',label:'Ravi corridor',start:20000},
-  {name:'Central Punjab',label:'Central Punjab',start:40000},
-  {name:'Punjab plains',label:'Punjab plains',start:60000},
-  {name:'Sukheki region',label:'Sukheki region',start:80000},
-  {name:'Northern survey',label:'Surveyed north',start:100000}
-]
+export const sections=Array.from({length:Math.ceil(LENGTH/STAGE)},(_,i)=>({
+  name:i===0?'Lahore approach':i===Math.ceil(LENGTH/STAGE)-1?'M-2 northern end':`M-2 sector ${i+1}`,
+  label:i===0?'Lahore':i===Math.ceil(LENGTH/STAGE)-1?(LENGTH>300000?'Islamabad':'Surveyed north'):`Sector ${i+1}`,
+  start:i*STAGE
+}))
 export const finishName='End of currently surveyed M-2 segment'
 
 // These feature inventories stay empty until their exact M-2 chainages are
