@@ -121,3 +121,15 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 
 - Added `strada-engine/src/m2-road-three.js` to convert a bounded M-2 mesh packet into disposable Three.js `BufferGeometry` objects for asphalt and lane paint, including computed normals and bounding spheres.
 - This keeps the route/mesh generator renderer-neutral while giving the STRADA renderer a direct geometry hand-off. The adapter is tested; it has not yet been attached to `Renderer.stream()`.
+
+
+## First Pakistan route build and renderer pipeline milestone
+
+- Added `route-pakistan.js` as an isolated, API-compatible M-2 route provider. It is explicitly limited to the currently surveyed ~119 km and does not claim full M-2 coverage.
+- Added a Vite alias/build target (`npm run build:pakistan`) so the Pakistan route can be built separately without replacing the Italian default.
+- The Pakistan route provider now drives the existing route API (heading, grade, elevation, road points, terrain queries, route length and sectors) from the surveyed M-2 centreline and Copernicus profile.
+- The STRADA road-data/corridor pipeline now switches to the M-2 three-lane asphalt geometry and M-2-specific asphalt shader when `M2_ROUTE` is active. The original two-lane shader and road path remain the default.
+- Main route loading text and local save key are separated for Pakistan mode.
+- CI passed on commit `23890611`: all 356 upstream STRADA tests, all M-2/route adapter tests, the default production build, and the isolated Pakistan production build.
+- The latest follow-up optimization lets streamed runtime chunks omit unused separate paint buffers because lane markings are rendered by the M-2 shader. That optimization is awaiting the next validation run.
+- Still outstanding before a playable preview: runtime/browser smoke test, correct opposing-traffic placement on the second carriageway, Pakistani traffic/car assets, roadside service areas/signage/bridges, and extending the survey to the complete Lahore–Islamabad route.
