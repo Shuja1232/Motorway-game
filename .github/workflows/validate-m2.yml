@@ -18,6 +18,7 @@ on:
       - 'strada-engine/src/traffic.js'
       - 'strada-engine/src/drive.js'
       - 'strada-engine/src/renderer.js'
+      - 'strada-engine/src/chart.js'
       - 'strada-engine/src/sign-type.js'
       - 'strada-engine/src/main.js'
       - 'strada-engine/src/menu.js'
