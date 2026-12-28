@@ -1,0 +1,69 @@
+name: Import STRADA engine (isolated)
+
+on:
+  push:
+    branches: [strada-pakistan]
+    paths:
+      - ".github/workflows/import-strada.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: strada-source-import
+  cancel-in-progress: false
+
+jobs:
+  import-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Pakistan conversion branch
+        uses: actions/checkout@v4
+        with:
+          ref: strada-pakistan
+          fetch-depth: 0
+
+      - name: Import upstream STRADA source and assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/Leonxlnx/Strada.git /tmp/strada-upstream
+          mkdir -p strada-engine
+          rsync -a --delete \
+            --exclude='.git/' \
+            --exclude='server/' \
+            --exclude='media/' \
+            --exclude='public/sound/*.mp3' \
+            /tmp/strada-upstream/ strada-engine/
+          cat > strada-engine/IMPORT-NOTES.md <<'EOF'
+          # Upstream source import
+
+          Imported from https://github.com/Leonxlnx/Strada (main branch) into this isolated subdirectory.
+          The upstream MIT license and separate Three.js / QR-code license notices are retained.
+
+          The upstream server folder, promotional media, and two film soundtrack MP3s are intentionally excluded:
+          - server code is not required for the single-player browser baseline and private multiplayer credentials must not be copied.
+          - promotional media is not part of the runtime.
+          - film soundtrack tracks have separate licensing; no soundtrack files are redistributed here.
+
+          The rest of the upstream application source, tests, tools, editable art sources, public runtime assets,
+          package manifest and lockfile are retained. This folder is an upstream baseline; Pakistan changes belong
+          in later commits and should be clearly separated from upstream files.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add strada-engine
+          git commit -m "Import STRADA engine baseline for Pakistan conversion"
+          git push origin HEAD:strada-pakistan
+
+      - name: Install dependencies
+        working-directory: strada-engine
+        run: npm ci
+
+      - name: Run upstream test suite
+        working-directory: strada-engine
+        run: npm test
+
+      - name: Build upstream baseline
+        working-directory: strada-engine
+        run: npm run build
