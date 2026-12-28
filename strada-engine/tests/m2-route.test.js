@@ -40,3 +40,9 @@ test('Copernicus DEM profile covers the surveyed M-2 segment',async()=>{
     previous=chainage
   }
 })
+
+test('DEM profile captures the Salt Range high terrain near Kallar Kahar',()=>{
+  const high=elevationData.points.reduce((best,p)=>p[1]>best[1]?p:best,elevationData.points[0])
+  assert.ok(high[1]>800)
+  assert.ok(high[0]>220000&&high[0]<250000)
+})
