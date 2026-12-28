@@ -422,7 +422,7 @@ export class Renderer {
       const a=(M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d)+(t.sign<0?Math.PI:0))+t.yaw
       if(M2_ROUTE)roadPointForTravel(t.d,t.l,-.00117*t.l*t.l+.009,car.position,t.sign)
       else roadPoint(t.d,t.l,-.00117*t.l*t.l+.009,car.position)
-      car.rotation.set(Math.atan(M2_ROUTE?gradeForTravel(t.d,t.sign):grade(t.d))*t.sign,-a,Math.atan(M2_ROUTE?bankForTravel(t.d,t.sign):bank(t.d))*t.sign,'YXZ')
+      car.rotation.set(Math.atan(M2_ROUTE?gradeForTravel(t.d,t.sign):grade(t.d)*t.sign),-a,Math.atan(M2_ROUTE?bankForTravel(t.d,t.sign):bank(t.d)*t.sign),'YXZ')
       if(!car.data.lite){
         car.params.playerPos.value.copy(car.position)
         car.params.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
