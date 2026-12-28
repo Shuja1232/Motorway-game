@@ -70,6 +70,15 @@ jobs:
       - name: Verify isolated Pakistan route build
         working-directory: strada-engine
         run: npm run build:pakistan
+      - name: Archive Pakistan production bundle and source maps
+        uses: actions/upload-artifact@v4
+        with:
+          name: pakistan-m2-debug-bundle
+          path: |
+            strada-engine/dist-pakistan/assets/*.js
+            strada-engine/dist-pakistan/assets/*.js.map
+          if-no-files-found: error
+          retention-days: 7
       - name: Install browser smoke dependency
         working-directory: strada-engine
         run: npm install --no-save playwright
