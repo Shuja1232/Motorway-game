@@ -180,6 +180,19 @@ const lamp=new T.MeshStandardMaterial({color:0x990000,emissive:0x660000});
 const cols=['#e9e9e9','#b8bcc2','#1c1c1f','#8d1f1f','#1f3f77'];
 const traffic=[];for(let i=0;i<104;i++){const type=i%8==0?3:i%7==0?4:i%3,dir=i%2?1:-1;const g=vehicle(type,cols[i%5]);S.add(g);
  traffic.push({big:type>2,g,dir,s:rnd(0,L),lane:dir*-[4.5,9,13.4][type>2?2:i%3],v:type>2?rnd(16,20):rnd(22,31)});g.rotation.y=dir>0?0:Math.PI}
+
+// Load one real CC0 3D sedan for the first vehicle test. If the CDN is offline,
+// the game keeps its procedural fallback; no fake model-name substitution.
+const CAR_MODEL_URL="https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922";
+const carModelLoader=new T.GLTFLoader();
+carModelLoader.load(CAR_MODEL_URL,gltf=>{
+ realisticTemplate=gltf.scene;
+ realisticTemplate.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material.side=T.FrontSide;o.material.needsUpdate=true}}});
+ // Replace only ordinary cars; buses and trucks retain their own silhouettes.
+ for(const c of traffic){if(!c.big)c.g=upgradeToRealistic(c.g)}
+ if(me&&sel.car===0)me=upgradeToRealistic(me);
+ console.info('CC0 Realistic Modern Car loaded for M2 Safar.');
+},undefined,err=>console.warn('Realistic car model could not load; procedural fallback remains active.',err));
 let me,x,s,a,v,fuel,view=0,on=false,steer=0,lightsOn=false,soundEnabled=true,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
 function initAudio(){
  if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
