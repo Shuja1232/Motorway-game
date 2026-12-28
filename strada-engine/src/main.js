@@ -27,7 +27,7 @@ if(M2_ROUTE){
   const routeLabel=document.querySelector('.routeName')
   if(routeLabel)routeLabel.textContent='Pakistan M-2'
   const photoNote=document.querySelector('.photoNote')
-  if(photoNote)photoNote.hidden=true
+  if(photoNote){photoNote.hidden=true;photoNote.style.display='none'}
 }
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
