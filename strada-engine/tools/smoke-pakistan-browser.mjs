@@ -49,7 +49,7 @@ try{
   if(!state.loadingPhotoNoteHidden)throw new Error('Italian photo caption was not hidden')
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join(' | '))
   console.log('Pakistan browser smoke test passed:',JSON.stringify(state))
-  await page.screenshot({path:'/tmp/strada-pakistan-smoke.png'})
+  await page.screenshot({path:'./pakistan-smoke.png'})
 }finally{
   if(browser)await browser.close()
   server.kill('SIGTERM')
