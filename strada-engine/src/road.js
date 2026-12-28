@@ -256,11 +256,31 @@ function m2TerrainData(start){
   const terrain=new Batch()
   const offsets=[]
   for(let l=-220;l<=220;l+=10)offsets.push(l)
-  strip(terrain,offsets,start,end,10,(d,l)=>{
-    const p=groundPoint(d,l)
-    terrain.tone.push(0,0,0)
-    return p
-  })
+  const columns=offsets.length
+  let previous=-1
+  for(let d=start;d<=end;d+=10){
+    const row=terrain.pos.length/3
+    for(const l of offsets){
+      terrain.vertex(groundPoint(d,l),l,d)
+      terrain.tone.push(0,0,0)
+    }
+    if(previous>=0){
+      const station=Math.min(end,d-5)
+      const [base,opposite]=sampleM2Pair(station)
+      const rightX=-base.direction.z,rightZ=base.direction.x
+      const lateral=(opposite.x-base.x)*rightX+(opposite.z-base.z)*rightZ
+      // Leave a clear ground cut-out for the far carriageway, including
+      // its full asphalt and shoulder width. Otherwise the terrain mesh
+      // sits above that road and hides it while opposing traffic remains visible.
+      const roadClearance=7.5
+      for(let col=1;col<columns;col++){
+        const lo=offsets[col-1],hi=offsets[col]
+        if(hi>lateral-roadClearance&&lo<lateral+roadClearance)continue
+        terrain.quad(previous+col-1,previous+col,row+col,row+col-1)
+      }
+    }
+    previous=row
+  }
   const packet=terrain.packet()
   return packet?{name:'hill',packet}:null
 }
