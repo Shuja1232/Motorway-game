@@ -115,3 +115,9 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - Split deterministic code validation into `.github/workflows/validate-m2.yml`; it runs M-2 tests, the complete STRADA test suite, and the production build without contacting Overpass.
 - Kept the external OSM refresh in `.github/workflows/survey-m2.yml`, triggered only by survey-tool changes. This prevents a temporary Overpass 504 from blocking ordinary geometry/code validation.
 - Latest mesh work now includes real-width paint ribbons and an upward-facing triangle assertion. The dedicated validation run is in progress.
+
+
+## Three.js hand-off layer
+
+- Added `strada-engine/src/m2-road-three.js` to convert a bounded M-2 mesh packet into disposable Three.js `BufferGeometry` objects for asphalt and lane paint, including computed normals and bounding spheres.
+- This keeps the route/mesh generator renderer-neutral while giving the STRADA renderer a direct geometry hand-off. The adapter is tested; it has not yet been attached to `Renderer.stream()`.
