@@ -522,6 +522,18 @@ void main(){
   }
   gl_FragColor=vec4(aerial(c,P),1.);
 }`
+// M-2 has three lanes per carriageway. Keep its asphalt markings and
+// shoulder transition separate from STRADA's original two-lane road shader.
+const m2RoadFrag=roadFrag
+  .replace('step(abs(lane-3.937),.057)+step(lane,.057)*step(abs(mod(d+5.,9.)-4.5),1.71)', 'step(abs(lane-5.625),.057)+step(abs(lane-1.875),.057)*step(abs(mod(d+5.,9.)-4.5),1.71)')
+  .replace('smoothstep(3.63,4.52,lane+.19*grain)', 'smoothstep(5.1,5.8,lane+.19*grain)')
+  .replace('smoothstep(3.85,4.334,lane+grain*.07)', 'smoothstep(5.5,6.1,lane+grain*.07)')
+  .replace('abs(x-3.937)', 'abs(x-5.625)')
+  .replace('smoothstep(.05-fw*.45,.062+fw*.57,x)', 'smoothstep(.05-fw*.45,.062+fw*.57,abs(x-1.875))')
+  .replace('smoothstep(3.783-fw,3.8+fw,x)', 'smoothstep(5.49-fw,5.62+fw,x)')
+  .replace('abs(x-4.106)', 'abs(x-5.794)')
+  .replace('smoothstep(3.96,4.588,lane)', 'smoothstep(5.7,6.6,lane)')
+
 export function surfaceMaterials(u){
   const mat=(code)=>new T.ShaderMaterial({defines:code===hardFrag?{RAIL:1}:code===streamFrag?{BROOK:1}:{},vertexShader:worldVertex,fragmentShader:common+varying+code,uniforms:u,side:code===signFrag?T.FrontSide:T.DoubleSide})
   // Set just the relief depth before the opaque rocks. Shade the bank
@@ -530,5 +542,5 @@ export function surfaceMaterials(u){
   const bankDepth=mat('void main(){if(P.y<.3)discard;gl_FragColor=vec4(0.);}')
   bankDepth.name='Near bank depth'
   bankDepth.colorWrite=false
-  return {stream:mat(streamFrag),road:mat(glint+roadFrag),hill:mat(groundFrag),hard:mat(hardFrag),sign:mat(signFrag),bankDepth}
+  return {stream:mat(streamFrag),road:mat(glint+roadFrag),m2Road:mat(glint+m2RoadFrag),hill:mat(groundFrag),hard:mat(hardFrag),sign:mat(signFrag),bankDepth}
 }
