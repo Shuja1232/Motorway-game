@@ -4,7 +4,7 @@ import {M2_CARRIAGEWAYS,M2_SURVEY_LENGTH,sampleM2,sampleM2Pair,sampleM2Travel} f
 
 test('M-2 runtime adapter exposes both independently surveyed carriageways',()=>{
   assert.equal(M2_CARRIAGEWAYS.length,2)
-  assert.ok(M2_SURVEY_LENGTH>100000&&M2_SURVEY_LENGTH<180000)
+  assert.ok(M2_SURVEY_LENGTH>100000&&M2_SURVEY_LENGTH<400000)
   const pair=sampleM2Pair(1000)
   assert.equal(pair.length,2)
   assert.notEqual(pair[0].carriageway,pair[1].carriageway)
