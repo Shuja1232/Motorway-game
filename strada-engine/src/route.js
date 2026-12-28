@@ -2,6 +2,7 @@ import {Vector3, MathUtils} from 'three'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const M2_ROUTE=false
+export const M2_SERVICE_AREAS=[]
 // Direction-aware route helpers. The default Italian route is a single
 // two-way road; Pakistan mode replaces these with surveyed dual carriageways.
 export const headingForTravel=(d,sign=1)=>heading(d)+(sign<0?Math.PI:0)
