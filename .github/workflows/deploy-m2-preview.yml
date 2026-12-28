@@ -1,0 +1,73 @@
+name: Deploy M-2 Safar preview (keep existing site)
+
+on:
+  push:
+    branches: [strada-pakistan]
+    paths:
+      - '.github/workflows/deploy-m2-preview.yml'
+      - 'strada-engine/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout existing published site (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+
+      - name: Checkout isolated Pakistan conversion
+        uses: actions/checkout@v4
+        with:
+          ref: strada-pakistan
+          path: source
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/strada-engine/package-lock.json
+
+      - name: Build Pakistan M-2 game
+        working-directory: source/strada-engine
+        run: |
+          npm ci
+          npm run build:pakistan
+
+      - name: Add preview without replacing the existing homepage
+        run: |
+          mkdir -p site/m2-preview
+          cp -R source/strada-engine/dist-pakistan/. site/m2-preview/
+          cat > site/m2-preview/README.txt <<'EOF'
+          M-2 Safar preview built from the isolated strada-pakistan branch.
+          The existing main-branch homepage and game files are preserved.
+          This preview is an early conversion build; not all Pakistan-specific
+          scenery, facilities, vehicles, or mobile refinements are complete.
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload complete site with M-2 preview subpath
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
