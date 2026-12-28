@@ -49,7 +49,7 @@ function ribbon(offset,width,yOffset,material,segments=1100) {
    const q=p.clone().addScaledVector(right,offset+side*width/2);q.y+=yOffset;
    positions.push(q.x,q.y,q.z);uv.push(side===-1?0:1,t*routeLength/18);
   }
-  if(i<segments){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+  if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new THREE.Mesh(g,material);scene.add(mesh);return mesh;
