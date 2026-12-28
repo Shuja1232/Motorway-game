@@ -161,3 +161,12 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - Journey bookmarks, sector records, ghost replays, photo-plate state and general settings use separate Pakistan keys; the original STRADA profile remains isolated.
 - The latest validation run `52389893943` passed the dedicated M-2 tests, full upstream test suite, default STRADA build and isolated Pakistan build.
 - The extended ~350 km OSM + elevation dataset has been generated and passed route tests/full upstream tests/default build once, but that survey run's push raced with code commits. The survey workflow now rebases before pushing and archives the generated JSON files as a recovery artifact. A fresh serialized survey is running.
+
+
+## Extended route dataset committed
+
+- The rebase-enabled survey workflow completed successfully on 2026-12-29 and committed the 350.1 km connected dual-carriageway geometry plus the matching Copernicus GLO-90 elevation profile to `strada-pakistan`.
+- Measured carriageway lengths: 350,122 m and 350,113 m. The matched elevation coverage is 350,113 m with 1,402 samples.
+- The mapped endpoint is approximately 33.5911088 N, 72.8694744 E near Thalian / Islamabad approach. The game route remains bounded at this surveyed endpoint.
+- Updated `m2-corridor.json` to distinguish the NHMP 367 km provisional advisory length from the 350.1 km OSM-measured dataset; the ~16.9 km discrepancy is explicitly unresolved.
+- The latest validation workflow is being rerun against the newly committed 350 km data and the route-map changes.
