@@ -49,3 +49,15 @@ test('M-2 road chunks stay inside requested stations for renderer streaming',()=
   assert.equal(road.stations.length,9)
   assert.throws(()=>buildM2RoadChunk(0,900,800),/chunk stations/)
 })
+
+test('M-2 asphalt and paint triangles face upward',()=>{
+  const road=buildM2RoadChunk(0,0,80,10)
+  const normalY=(positions,indices)=>{
+    const a=indices[0]*3,b=indices[1]*3,c=indices[2]*3
+    const ab=[positions[b]-positions[a],positions[b+1]-positions[a+1],positions[b+2]-positions[a+2]]
+    const ac=[positions[c]-positions[a],positions[c+1]-positions[a+1],positions[c+2]-positions[a+2]]
+    return ab[2]*ac[0]-ab[0]*ac[2]
+  }
+  assert.ok(normalY(road.positions,road.indices)>0)
+  assert.ok(normalY(road.paintPositions,road.paintIndices)>0)
+})
