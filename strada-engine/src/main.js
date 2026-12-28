@@ -26,6 +26,8 @@ if(M2_ROUTE){
   document.title='STRADA — Pakistan M-2'
   const routeLabel=document.querySelector('.routeName')
   if(routeLabel)routeLabel.textContent='Pakistan M-2'
+  const photoNote=document.querySelector('.photoNote')
+  if(photoNote)photoNote.hidden=true
 }
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
