@@ -11,6 +11,7 @@ on:
       - 'strada-engine/src/m2-road-three.js'
       - 'strada-engine/src/road.js'
       - 'strada-engine/src/traffic.js'
+      - 'strada-engine/src/drive.js'
       - 'strada-engine/src/renderer.js'
       - 'strada-engine/src/main.js'
       - 'strada-engine/src/route-pakistan.js'
