@@ -311,7 +311,7 @@ export function corridor(start,materials,data=roadData(start)){
 export function corridorM2Pair(start,materials,step=M2_ROAD_STEP){
   const group=new T.Group()
   group.name='M-2 • '+start+' m'
-  if(start>=M2_SURVEY_LENGTH)return group
+  if(start<0||start>=M2_SURVEY_LENGTH)return group
   const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
   const material=materials.m2Road||materials.road
   for(const carriageway of [0,1]){
