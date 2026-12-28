@@ -67,11 +67,11 @@ const $=id=>document.getElementById(id),T=THREE,L=12000;
 let sel={dir:0,car:0,q:0};
 for(const [k,a] of [['dir',['Lahore se Islamabad','Islamabad se Lahore']],['car',['Sedan','Crossover','Hatchback']],['q',['Ultra','High','Medium']]])
  a.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{sel[k]=i;[...$(k).children].forEach((c,j)=>c.className=j==i?'on':'')};$(k).append(b)});
-const R=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.physicallyCorrectLights=false;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.domElement.style.width='100%';R.domElement.style.height='100%';
+const R=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.physicallyCorrectLights=false;R.shadowMap.enabled=false;R.shadowMap.type=T.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.domElement.style.width='100%';R.domElement.style.height='100%';
 const S=new T.Scene();S.background=new T.Color(0x9cc3e6);S.fog=new T.Fog(0xbfd3e0,150,900);
 const C=new T.PerspectiveCamera(62,1,.5,1500);
 S.add(new T.HemisphereLight(0xcfe4ff,0x6b5a3a,.45));
-const sun=new T.DirectionalLight(0xffe2b0,2.0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.near=1;sun.shadow.camera.far=220;
+const sun=new T.DirectionalLight(0xffe2b0,2.0);sun.castShadow=false;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.radius=3;sun.shadow.camera.near=1;sun.shadow.camera.far=220;
 Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50});S.add(sun,sun.target);
 const sc=document.createElement('canvas');sc.width=2048;sc.height=1024;{const k=sc.getContext('2d'),gr=k.createLinearGradient(0,0,0,540);gr.addColorStop(0,'#3f79bd');gr.addColorStop(.7,'#8fb8e0');gr.addColorStop(1,'#d9dfe0');k.fillStyle=gr;k.fillRect(0,0,2048,1024);
  for(let i=0;i<70;i++){const x=Math.random()*1900+70,y=200+Math.random()*270;for(let j=0;j<18;j++){const r=12+Math.random()*30,px=x+Math.random()*120-60,py=y+Math.random()*24-12,c=k.createRadialGradient(px,py,0,px,py,r);c.addColorStop(0,'#ffffff55');c.addColorStop(1,'#ffffff00');k.fillStyle=c;k.fillRect(px-r,py-r,r*2,r*2)}}}
@@ -81,9 +81,9 @@ const sky=new T.Mesh(new T.SphereGeometry(1200,32,20),new T.MeshBasicMaterial({m
 const M={},mat=c=>M[c]||(M[c]=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.82,metalness:.02}));
 const paint=c=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.2,metalness:.62,envMapIntensity:1.35});
 let qualityMode='ultra';
-function applyQuality(){const cfg={ultra:{pixel:2.5,shadows:true,anisotropy:16,exposure:1.05,fog:1050},high:{pixel:1.8,shadows:true,anisotropy:8,exposure:1.0,fog:900},medium:{pixel:1.2,shadows:false,anisotropy:4,exposure:.92,fog:760}}[qualityMode];R.setPixelRatio(Math.min(devicePixelRatio,cfg.pixel));R.shadowMap.enabled=cfg.shadows;sun.castShadow=cfg.shadows;sun.shadow.mapSize.set(2048,2048);R.toneMappingExposure=cfg.exposure;S.fog.far=cfg.fog;for(const m of Object.values(M)){if(m.map)m.map.anisotropy=Math.min(cfg.anisotropy,R.capabilities.getMaxAnisotropy());m.needsUpdate=true}if(typeof tar!=='undefined'&&tar.map)tar.map.anisotropy=Math.min(cfg.anisotropy,R.capabilities.getMaxAnisotropy());R.setSize(innerWidth,innerHeight)}
+function applyQuality(){const cfg={ultra:{pixel:2.5,shadows:false,anisotropy:16,exposure:1.05,fog:1050},high:{pixel:1.8,shadows:false,anisotropy:8,exposure:1.0,fog:900},medium:{pixel:1.2,shadows:false,anisotropy:4,exposure:.92,fog:760}}[qualityMode];R.setPixelRatio(Math.min(devicePixelRatio,cfg.pixel));R.shadowMap.enabled=false;sun.castShadow=false;sun.shadow.mapSize.set(2048,2048);R.toneMappingExposure=cfg.exposure;S.fog.far=cfg.fog;for(const m of Object.values(M)){if(m.map)m.map.anisotropy=Math.min(cfg.anisotropy,R.capabilities.getMaxAnisotropy());m.needsUpdate=true}if(typeof tar!=='undefined'&&tar.map)tar.map.anisotropy=Math.min(cfg.anisotropy,R.capabilities.getMaxAnisotropy());R.setSize(innerWidth,innerHeight)}
 const BOX=new T.BoxGeometry(1,1,1);
-function box(p,w,h,d,c,x,y,z){const m=new T.Mesh(BOX,typeof c=='object'?c:mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=h>.5;m.receiveShadow=true;p.add(m);return m}
+function box(p,w,h,d,c,x,y,z){const m=new T.Mesh(BOX,typeof c=='object'?c:mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=false;p.add(m);return m}
 // road centre: straight on the plains, winding in the Salt Range
 const cx=s=>{const k=Math.max(0,Math.min(1,(s-7500)/500,(10000-s)/500));return Math.sin((s-7500)/230)*70*k};
 function noise(base,n,rx,ry){const c=document.createElement('canvas');c.width=c.height=qualityMode==='ultra'?512:256;const k=c.getContext('2d');k.fillStyle=base;k.fillRect(0,0,256,256);for(let i=0;i<9000;i++){k.fillStyle=Math.random()<.5?'rgba(0,0,0,'+Math.random()*n+')':'rgba(255,255,255,'+Math.random()*n+')';k.fillRect(Math.random()*256,Math.random()*256,2,2)}
@@ -156,11 +156,19 @@ function vehicle(type,col){if(realisticTemplate&&type===0)return buildRealisticC
 let realisticTemplate=null;
 function buildRealisticCar(){
  const root=new T.Group(), model=realisticTemplate.clone(true);
- model.scale.setScalar(2.35);
+ // Normalize the downloaded GLB to a 4.55 m car length instead of guessing its source scale.
+ model.updateMatrixWorld(true);
+ const sourceBounds=new T.Box3().setFromObject(model);
+ const sourceSize=sourceBounds.getSize(new T.Vector3());
+ const longest=Math.max(sourceSize.x,sourceSize.z);
+ if(!Number.isFinite(longest)||longest<0.1)return vehicle(0,'#e9e9e9');
+ model.scale.setScalar(4.55/longest);
+ model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model), center=bounds.getCenter(new T.Vector3());
  model.position.x-=center.x; model.position.z-=center.z; model.position.y-=bounds.min.y;
- // The source GLB uses Y-up and its long axis is Z.
+ // Mint's sedan is Y-up and Z-long; orient its nose toward the road's -Z direction.
  model.rotation.y=Math.PI;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
  root.add(model); return root;
 }
 function upgradeToRealistic(old){
@@ -172,9 +180,8 @@ function upgradeToRealistic(old){
  for(const key of ['dashboard','headlamps','headlampTargets']){if(old.userData&&old.userData[key]){replacement.userData[key]=old.userData[key];if(key==='dashboard')replacement.add(old.userData[key]);else if(key==='headlamps')old.userData[key].forEach(item=>{if(item.isSpotLight)replacement.add(item);else if(item.lens)replacement.add(item.lens)});else old.userData[key].forEach(item=>replacement.add(item));}}
  S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
 }
-// V2.1 safety fix: the previous remote GLB included a suspicious dark ground/shadow artifact.
- // Keep the verified procedural fallback until individual licensed car models are installed locally.
- console.info('V2.1: external placeholder vehicle disabled; safe vehicle fallback active.');
+// V2.2: use the CC0 sedan only after its GLB has loaded; all vehicle and world shadow maps stay off on mobile to prevent the large black shadow artifact.
+ console.info('V2.2: mobile-safe vehicle lighting active; procedural fallback remains available.');
 
 const lamp=new T.MeshStandardMaterial({color:0x990000,emissive:0x660000});
 const cols=['#e9e9e9','#b8bcc2','#1c1c1f','#8d1f1f','#1f3f77'];
@@ -187,7 +194,7 @@ const CAR_MODEL_URL="https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937c
 const carModelLoader=new T.GLTFLoader();
 carModelLoader.load(CAR_MODEL_URL,gltf=>{
  realisticTemplate=gltf.scene;
- realisticTemplate.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material.side=T.FrontSide;o.material.needsUpdate=true}}});
+ realisticTemplate.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material.side=T.DoubleSide;o.material.needsUpdate=true}}});
  // Replace only ordinary cars; buses and trucks retain their own silhouettes.
  for(const c of traffic){if(!c.big)c.g=upgradeToRealistic(c.g)}
  if(me&&sel.car===0)me=upgradeToRealistic(me);
