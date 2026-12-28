@@ -53,7 +53,7 @@ import {loadStella} from './stella.js'
 import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
-import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix,M2_ROUTE,roadPointForTravel,headingForTravel,gradeForTravel,bankForTravel} from './route.js'
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -419,9 +419,10 @@ export class Renderer {
         this.scene.add(car)
         cars.set(t,car)
       }
-      const a=heading(t.d)+(t.sign<0?Math.PI:0)+t.yaw
-      roadPoint(t.d,t.l,-.00117*t.l*t.l+.009,car.position)
-      car.rotation.set(Math.atan(grade(t.d))*t.sign,-a,Math.atan(bank(t.d))*t.sign,'YXZ')
+      const a=(M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d)+(t.sign<0?Math.PI:0))+t.yaw
+      if(M2_ROUTE)roadPointForTravel(t.d,t.l,-.00117*t.l*t.l+.009,car.position,t.sign)
+      else roadPoint(t.d,t.l,-.00117*t.l*t.l+.009,car.position)
+      car.rotation.set(Math.atan(M2_ROUTE?gradeForTravel(t.d,t.sign):grade(t.d))*t.sign,-a,Math.atan(M2_ROUTE?bankForTravel(t.d,t.sign):bank(t.d))*t.sign,'YXZ')
       if(!car.data.lite){
         car.params.playerPos.value.copy(car.position)
         car.params.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
