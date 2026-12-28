@@ -29,11 +29,9 @@ function drawRoute(s,imperial,bookmark){
   const c=$('routeMap').getContext('2d')
   const W=932,H=224
   c.clearRect(0,0,W,H)
-  const points=[]
-  for(let i=0;i<=480;i++){
-    const d=i/480*LENGTH
-    points.push([23+i/480*(W-46),156-.343*altitude(d)])
-  }
+  const profile=Array.from({length:481},(_,i)=>altitude(i/480*LENGTH))
+  const low=Math.min(...profile),high=Math.max(...profile),span=Math.max(1,high-low)
+  const points=profile.map((elevation,i)=>[23+i/480*(W-46),168-(elevation-low)/span*112])
   c.save()
   c.lineWidth=1.5
   c.strokeStyle='#ffffff21'
