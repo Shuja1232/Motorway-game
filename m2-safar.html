@@ -148,7 +148,7 @@ const lamp=new T.MeshStandardMaterial({color:0x990000,emissive:0x660000});
 const cols=['#e9e9e9','#b8bcc2','#1c1c1f','#8d1f1f','#1f3f77'];
 const traffic=[];for(let i=0;i<104;i++){const type=i%8==0?3:i%7==0?4:i%3,dir=i%2?1:-1;const g=vehicle(type,cols[i%5]);S.add(g);
  traffic.push({big:type>2,g,dir,s:rnd(0,L),lane:dir*-[4.5,9,13.4][type>2?2:i%3],v:type>2?rnd(16,20):rnd(22,31)});g.rotation.y=dir>0?0:Math.PI}
-let me,x,s,a,v,fuel,view=0,on=false,steer=0,lightsOn=false,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
+let me,x,s,a,v,fuel,view=0,on=false,steer=0,lightsOn=false,soundEnabled=true,audioCtx=null,engineGain=null,engineOsc1=null,engineOsc2=null,hornNodes=[];
 function initAudio(){
  if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -160,14 +160,14 @@ function initAudio(){
  engineOsc1.start();engineOsc2.start();
 }
 function engineSound(){
- if(!audioCtx||!engineGain)return;
+ if(!audioCtx||!engineGain)return;if(!soundEnabled){engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.05);return;}
  const speed=Math.abs(v||0),throttle=K.g?1:0;
  engineOsc1.frequency.setTargetAtTime(48+speed*2.7+throttle*24,audioCtx.currentTime,.08);
  engineOsc2.frequency.setTargetAtTime(49+speed*2.72+throttle*25,audioCtx.currentTime,.08);
  engineGain.gain.setTargetAtTime(on?.035+Math.min(speed/60,.06):0,audioCtx.currentTime,.12);
 }
 function hornStart(){
- if(!audioCtx||audioCtx.state!=='running'||hornNodes.length)return;
+ if(!soundEnabled||!audioCtx||audioCtx.state!=='running'||hornNodes.length)return;
  const g=audioCtx.createGain();g.gain.value=.0001;g.connect(audioCtx.destination);
  const o1=audioCtx.createOscillator(),o2=audioCtx.createOscillator();o1.type=o2.type='sawtooth';o1.frequency.value=390;o2.frequency.value=490;
  const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1250;o1.connect(filter);o2.connect(filter);filter.connect(g);
@@ -175,7 +175,7 @@ function hornStart(){
 }
 function hornStop(){if(!hornNodes.length||!audioCtx)return;const [o1,o2,g]=hornNodes;g.gain.setTargetAtTime(.0001,audioCtx.currentTime,.06);o1.stop(audioCtx.currentTime+.25);o2.stop(audioCtx.currentTime+.25);hornNodes=[]}
 function setLights(force){lightsOn=force===undefined?!lightsOn:force;if(!me)return;
- if(me.userData.headlamps)me.userData.headlamps.forEach(l=>l.visible=lightsOn);
+ if(me.userData.headlamps)me.userData.headlamps.forEach(l=>{if(l.isSpotLight)l.visible=lightsOn;else if(l.lens)l.lens.material.emissiveIntensity=lightsOn?.9:0});
  $('lights').textContent=lightsOn?'Lights: On':'Lights: Off';$('lights').classList.toggle('active',lightsOn);
 }
 function addPlayerDetails(car){
@@ -204,7 +204,7 @@ const K={};
 for(const id of['l','r','g','b']){const e=$(id);e.onpointerdown=ev=>{e.setPointerCapture(ev.pointerId);K[id]=1};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>K[id]=0}
 $('horn').onpointerdown=ev=>{ev.preventDefault();initAudio();hornStart()};$('horn').onpointerup=$('horn').onpointercancel=$('horn').onlostpointercapture=hornStop;
 $('lights').onclick=()=>setLights();
-$('sound').onclick=()=>{if(!audioCtx)initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();const muted=$('sound').classList.toggle('muted');$('sound').textContent=muted?'Sound: Off':'Sound: On';if(muted&&engineGain)engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.05);};
+$('sound').onclick=()=>{if(!audioCtx)initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();soundEnabled=!soundEnabled;$('sound').classList.toggle('muted',!soundEnabled);$('sound').textContent=soundEnabled?'Sound: On':'Sound: Off';if(!soundEnabled){hornStop();if(engineGain)engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.05)}};
 onkeydown=e=>{if(keys[e.key])K[keys[e.key]]=1;if(e.key.toLowerCase()==='h'){initAudio();hornStart()}};
 onkeyup=e=>{if(keys[e.key])K[keys[e.key]]=0;if(e.key.toLowerCase()==='h')hornStop()};
 const keys={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b'};
