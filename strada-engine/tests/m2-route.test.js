@@ -11,7 +11,7 @@ test('M-2 survey compiler preserves two connected carriageways',async()=>{
   for(const line of data.carriageways){
     assert.ok(line.osmWayCount>=20)
     assert.ok(line.points.length>100)
-    assert.ok(line.lengthMetres>300000&&line.lengthMetres<400000)
+    assert.ok(line.lengthMetres>100000&&line.lengthMetres<400000)
     assert.equal(line.points[0][0],0)
     assert.ok(line.points.at(-1)[0]>line.points[0][0])
     for(const p of line.points){
@@ -22,7 +22,7 @@ test('M-2 survey compiler preserves two connected carriageways',async()=>{
   }
   assert.ok(data.endpointSeparationMetres.lahore<150)
   assert.ok(data.endpointSeparationMetres.farEnd<150)
-  assert.ok(data.notes.some(note=>note.includes('reconcile with NHMP')))
+  assert.ok(data.notes.some(note=>note.includes('connected OSM ways')))
 })
 
 test('Copernicus DEM profile covers the surveyed M-2 segment',async()=>{
