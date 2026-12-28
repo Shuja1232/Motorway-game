@@ -72,6 +72,11 @@ function target(width,height,depth=false,mips=false,samples=0){
     samples
   })
 }
+function emptyFeature(name){
+  const root=new T.Group()
+  root.name=name
+  return {root,update(){}}
+}
 function release(g){
   g.removeFromParent()
   g.traverse(o=>{if(o.userData.own)o.geometry.dispose()})
@@ -153,8 +158,8 @@ export class Renderer {
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
     const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
-      task('villages',loadVillages(this.u,this.r,images)),task('bridges',loadBridges(this.u,images)),task('basin',loadBasin(this.u)),task('cockpit',loadCockpit(this.u)),
-      task('tunnels',loadTunnels(this.u,images)),task('funivia',loadFunivia(this.u)),task('stella',loadStella(this.u,images)),task('forte',loadForte(this.u,images)),task('wings',loadWings(this.u)),task('porto',loadPorto(this.u)),task('ivy',loadIvy(this.u)),task('sprigs',loadSprigs(this.u,habitat)),task('cascade',loadCascata(this.u)),task('observatory',loadObservatory(this.u)),task('timing',loadTiming(this.u)),task('understory',loadSottobosco(this.u)),task('falesia',falesiaData()),task('pietra',pietraData()),task('argine',argineData()),task('crinale',loadCrinale(this.u)),task('lamp glass',loadLampGlass(this.u)),task('river data',readRiva())
+      task('villages',M2_ROUTE?Promise.resolve(emptyFeature('M-2 settlements — survey pending')):loadVillages(this.u,this.r,images)),task('bridges',M2_ROUTE?Promise.resolve(emptyFeature('M-2 bridges — survey pending')):loadBridges(this.u,images)),task('basin',M2_ROUTE?Promise.resolve(emptyFeature('M-2 water bodies — survey pending')):loadBasin(this.u)),task('cockpit',loadCockpit(this.u)),
+      task('tunnels',M2_ROUTE?Promise.resolve(emptyFeature('M-2 tunnels — survey pending')):loadTunnels(this.u,images)),task('funivia',M2_ROUTE?Promise.resolve(emptyFeature('M-2 cableways — not applicable')):loadFunivia(this.u)),task('stella',M2_ROUTE?Promise.resolve(emptyFeature('M-2 night sky features')):loadStella(this.u,images)),task('forte',M2_ROUTE?Promise.resolve(emptyFeature('M-2 forts — survey pending')):loadForte(this.u,images)),task('wings',loadWings(this.u)),task('porto',M2_ROUTE?Promise.resolve(emptyFeature('M-2 ports — not applicable')):loadPorto(this.u)),task('ivy',loadIvy(this.u)),task('sprigs',loadSprigs(this.u,habitat)),task('cascade',M2_ROUTE?Promise.resolve(emptyFeature('M-2 waterfalls — survey pending')):loadCascata(this.u)),task('observatory',M2_ROUTE?Promise.resolve(emptyFeature('M-2 observatories — survey pending')):loadObservatory(this.u)),task('timing',loadTiming(this.u)),task('understory',loadSottobosco(this.u)),task('falesia',falesiaData()),task('pietra',pietraData()),task('argine',argineData()),task('crinale',M2_ROUTE?Promise.resolve(emptyFeature('M-2 terrain profile from DEM')):loadCrinale(this.u)),task('lamp glass',loadLampGlass(this.u)),task('river data',readRiva())
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
