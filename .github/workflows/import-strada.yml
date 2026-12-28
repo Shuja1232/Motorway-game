@@ -32,7 +32,6 @@ jobs:
           mkdir -p strada-engine
           rsync -a --delete \
             --exclude='.git/' \
-            --exclude='server/' \
             --exclude='media/' \
             --exclude='public/sound/*.mp3' \
             /tmp/strada-upstream/ strada-engine/
