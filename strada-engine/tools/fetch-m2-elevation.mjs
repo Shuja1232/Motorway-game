@@ -29,18 +29,24 @@ for(let start=0;start<samples.length;start+=100){
   url.searchParams.set('latitude',batch.map(p=>p.latitude.toFixed(6)).join(','))
   url.searchParams.set('longitude',batch.map(p=>p.longitude.toFixed(6)).join(','))
   let response,data,error
-  for(let attempt=1;attempt<=3;attempt++){
+  for(let attempt=1;attempt<=5;attempt++){
     try{
       response=await fetch(url,{signal:AbortSignal.timeout(30000)})
-      if(!response.ok)throw new Error('Elevation API HTTP '+response.status)
+      if(!response.ok){
+        const retryAfter=Number(response.headers.get('retry-after'))*1000||0
+        const error=new Error('Elevation API HTTP '+response.status)
+        error.retryAfter=retryAfter
+        throw error
+      }
       data=await response.json()
       if(!Array.isArray(data.elevation)||data.elevation.length!==batch.length)throw new Error('Elevation API returned an unexpected sample count')
       break
-    }catch(e){error=e;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,700*attempt))}
+    }catch(e){error=e;if(attempt<5)await new Promise(resolve=>setTimeout(resolve,Math.max(e.retryAfter||0,4000*attempt)))}
   }
   if(!data)throw error??new Error('Elevation lookup failed')
   elevations.push(...data.elevation)
   console.log('Elevation samples',Math.min(start+batch.length,samples.length),'/',samples.length)
+  if(start+100<samples.length)await new Promise(resolve=>setTimeout(resolve,1400))
 }
 assert.equal(elevations.length,samples.length)
 const points=samples.map((p,i)=>{
