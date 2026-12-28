@@ -87,4 +87,5 @@ Latest verified import/build run: https://github.com/Shuja1232/Motorway-game/act
 - [x] Audited upstream route, terrain, landscape streaming, renderer, fidelity profiles, chassis and vehicle simulation entry points.
 - [x] Import the upstream application, tests, tools, editable art sources, public runtime assets, server source and licences into `strada-engine/` (468 files; about 145.7 MB). Promotional media and separately licensed film soundtrack MP3s are excluded.
 - [x] Install dependencies, run the upstream test suite (394 tests passed), and build the unmodified upstream baseline successfully on GitHub Actions.
-- [ ] Research and encode the real M-2 route and water crossings.
+- [x] Complete a first sourced M-2 geography pass: Ravi River bridge, Salt Range/Kallar Kahar, five service areas and provisional chainages are documented in `strada-engine/data/pakistan/`.
+- [ ] Obtain the geospatial centreline, elevation samples and exact bridge / nullah / service-area footprints; reconcile route length and official kilometre markers before replacing the live route.
