@@ -1,5 +1,9 @@
 name: Validate STRADA Pakistan route and build
 
+concurrency:
+  group: pakistan-m2-validation
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
