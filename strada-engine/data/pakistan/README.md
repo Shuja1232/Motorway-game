@@ -61,3 +61,6 @@ The measured OSM chainage is about 350.1 km, while NHMP's current advisory repor
 ## Still not modeled as confirmed geometry
 
 The route dataset does not yet include exact Ravi bridge station, Salt Range/Kallar Kahar terrain footprint, the eight reported river/drain bridges, stream/nullah crossings, or service-area slip-road polygons. The five service-area chainages in `m2-service-areas.json` remain approximate navigation anchors. Those features must be surveyed before being represented as exact real-world structures.
+
+
+The current DEM profile ranges from 187 m to 836 m above sea level. Its highest sample is at approximately 234.5 km, close to the Kallar Kahar / Salt Range section. This is a DEM-derived terrain high point, not a surveyed boundary for the Salt Range feature.
