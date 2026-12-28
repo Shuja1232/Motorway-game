@@ -58,4 +58,6 @@ jobs:
             exit 0
           fi
           git commit -m "Add OpenStreetMap M-2 motorway geometry"
+          git fetch origin strada-pakistan
+          git rebase origin/strada-pakistan
           git push origin HEAD:strada-pakistan
