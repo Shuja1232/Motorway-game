@@ -273,7 +273,7 @@ export class Strada {
     const orbit=this.menu.orbit
     const button=this.menu.root.querySelector('[data-action="download"]')
     const label=button?.innerHTML
-    const name=sections[Math.min(5,s.sector)].name
+    const name=sections[Math.min(sections.length-1,s.sector)].name
     const pixels=matchMedia('(pointer:coarse)').matches?2073600:3686400
     this.saving=true
     if(button){button.disabled=true;button.textContent='Exposing…'}
