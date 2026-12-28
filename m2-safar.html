@@ -198,7 +198,7 @@ carModelLoader.load(CAR_MODEL_URL,gltf=>{
  realisticTemplate.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material){o.material.side=T.DoubleSide;o.material.needsUpdate=true}}});
  // Replace only ordinary cars; buses and trucks retain their own silhouettes.
  for(const c of traffic){if(!c.big)c.g=upgradeToRealistic(c.g)}
- if(me&&sel.car===0)me=upgradeToRealistic(me);
+ // Keep the detailed built-in player sedan; the optional CDN model is traffic-only.
  console.info('CC0 Realistic Modern Car loaded for M2 Safar.');
 },undefined,err=>console.warn('Realistic car model could not load; procedural fallback remains active.',err));
 
