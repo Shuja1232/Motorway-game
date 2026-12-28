@@ -3,13 +3,21 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {chromium} from 'playwright'
 
 const origin='http://127.0.0.1:4173'
+let stage='starting preview server'
+let browser
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{
   cwd:process.cwd(),
   env:{...process.env,STRADA_ROUTE:'pakistan'},
   stdio:'ignore'
 })
-let browser
+const hardStop=setTimeout(()=>{
+  console.error('Pakistan browser smoke exceeded 180 seconds at:',stage)
+  server.kill('SIGKILL')
+  process.exit(1)
+},180000)
+
 try{
+  console.log('Waiting for Pakistan Vite preview...')
   let ready=false
   for(let i=0;i<60;i++){
     try{
@@ -20,6 +28,8 @@ try{
   }
   if(!ready)throw new Error('Vite Pakistan preview did not start')
 
+  stage='launching Chromium'
+  console.log('Preview server ready; launching software-WebGL Chromium...')
   browser=await chromium.launch({
     headless:true,
     args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']
@@ -27,30 +37,45 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1})
   const pageErrors=[]
   page.on('pageerror',error=>pageErrors.push(error.message))
-  await page.goto(origin,{waitUntil:'domcontentloaded',timeout:60000})
+
+  stage='loading page'
+  await page.goto(origin,{waitUntil:'domcontentloaded',timeout:30000})
+  console.log('HTML loaded; waiting for Pakistan route title...')
+  stage='checking Pakistan route title'
   await page.waitForFunction(()=>document.title.includes('Pakistan M-2'),undefined,{timeout:15000})
+
+  stage='waiting for game-ready state'
   await page.waitForFunction(()=>{
     const message=document.getElementById('loadMessage')?.textContent||''
     const canvas=document.getElementById('world')
     return message.includes('Ready on Pakistan M-2')&&canvas&&canvas.width>0&&canvas.height>0
-  },undefined,{timeout:120000})
+  },undefined,{timeout:90000})
+
+  stage='checking rendered game state'
   const state=await page.evaluate(()=>{
     const canvas=document.getElementById('world')
+    const photoNote=document.querySelector('.photoNote')
     return {
       title:document.title,
       routeLabel:document.querySelector('.routeName')?.textContent,
       readyMessage:document.getElementById('loadMessage')?.textContent,
       canvasWidth:canvas?.width||0,
       canvasHeight:canvas?.height||0,
-      loadingPhotoNoteHidden:document.querySelector('.photoNote')?.hidden===true&&getComputedStyle(document.querySelector('.photoNote')).display==='none'
+      loadingPhotoNoteHidden:photoNote?.hidden===true&&getComputedStyle(photoNote).display==='none'
     }
   })
   if(state.routeLabel!=='Pakistan M-2')throw new Error('Pakistan route label was not applied')
   if(!state.loadingPhotoNoteHidden)throw new Error('Italian photo caption was not hidden')
   if(pageErrors.length)throw new Error('Browser runtime errors: '+pageErrors.join(' | '))
+
+  stage='capturing browser screenshot'
+  await page.screenshot({path:'./pakistan-smoke.png',timeout:30000})
   console.log('Pakistan browser smoke test passed:',JSON.stringify(state))
-  await page.screenshot({path:'./pakistan-smoke.png'})
+}catch(error){
+  console.error('Pakistan browser smoke failed at',stage,error)
+  throw error
 }finally{
-  if(browser)await browser.close()
+  clearTimeout(hardStop)
+  if(browser)await Promise.race([browser.close(),delay(5000)])
   server.kill('SIGTERM')
 }
