@@ -2,15 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#101820">
-  <title>M2 Safar — Rebuild Prototype</title>
+  <meta name="description" content="M2 Safar — an immersive Pakistani motorway driving simulator.">
+  <title>M2 Safar — Salt Range Drive</title>
 </head>
 <body>
   <main id="game">
-    <canvas id="scene" aria-label="M2 Safar driving scene"></canvas>
+    <canvas id="scene" aria-label="M2 Safar first-person motorway driving scene"></canvas>
     <header class="topbar">
-      <div class="brand">M2 SAFAR <small>REBUILD PROTOTYPE</small></div>
+      <div class="brand">M2 SAFAR <small>LAHORE — ISLAMABAD • SALT RANGE</small></div>
       <button id="pause" class="icon-button" aria-label="Pause">Ⅱ</button>
     </header>
     <section class="hud" aria-live="polite">
@@ -27,13 +28,13 @@
         <button data-control="throttle" class="throttle">ACCEL</button>
       </div>
     </div>
-    <div id="notice" class="notice">Prototype foundation — road and touch input test</div>
+    <div id="notice" class="notice">Salt Range • First-person driving preview</div>
     <div id="pausePanel" class="pause-panel" hidden>
-      <h2>Paused</h2>
-      <p>Rebuild prototype</p>
+      <h2>M2 SAFAR</h2>
+      <p>Drive paused</p>
       <button id="resume">Resume driving</button>
     </div>
   </main>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
