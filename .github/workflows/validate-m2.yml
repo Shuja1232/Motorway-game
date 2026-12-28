@@ -14,6 +14,7 @@ on:
       - 'strada-engine/src/renderer.js'
       - 'strada-engine/src/main.js'
       - 'strada-engine/src/route-pakistan.js'
+      - 'strada-engine/src/route.js'
       - 'strada-engine/vite.config.js'
       - 'strada-engine/package.json'
       - 'strada-engine/src/surface.js'
