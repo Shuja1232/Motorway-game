@@ -1,0 +1,106 @@
+{
+  "schema": "strada-pakistan.m2-service-areas.v1",
+  "routeId": "PK-M2-LHE-ISB",
+  "chainageBasis": "Approximate from the published OSM/OSRM-based route guide; not official motorway marker readings.",
+  "sources": [
+    "https://explorepakistan.live/destinations/guides/best-rest-areas-on-pakistan-motorways",
+    "https://fwosmartmotorways.com/m2.php"
+  ],
+  "serviceAreas": [
+    {
+      "id": "sukheki",
+      "name": "Sukheki Service Area",
+      "chainageMetres": 87000,
+      "chainageAccuracy": "approximate",
+      "carriageways": [
+        "lahore-islamabad",
+        "islamabad-lahore"
+      ],
+      "facilities": [
+        "fuel",
+        "parking",
+        "restaurants",
+        "mosque",
+        "washrooms",
+        "workshop"
+      ]
+    },
+    {
+      "id": "sial-mor",
+      "name": "Sial Mor Service Area",
+      "chainageMetres": 131000,
+      "chainageAccuracy": "approximate",
+      "carriageways": [
+        "lahore-islamabad",
+        "islamabad-lahore"
+      ],
+      "facilities": [
+        "fuel",
+        "parking",
+        "restaurants",
+        "mosque",
+        "washrooms",
+        "workshop"
+      ]
+    },
+    {
+      "id": "bhera",
+      "name": "Bhera Service Area",
+      "chainageMetres": 192000,
+      "chainageAccuracy": "approximate",
+      "carriageways": [
+        "lahore-islamabad",
+        "islamabad-lahore"
+      ],
+      "facilities": [
+        "fuel",
+        "parking",
+        "restaurants",
+        "mosque",
+        "washrooms",
+        "workshop"
+      ]
+    },
+    {
+      "id": "kallar-kahar",
+      "name": "Kallar Kahar Service Area",
+      "chainageMetres": 236000,
+      "chainageAccuracy": "approximate",
+      "carriageways": [
+        "lahore-islamabad",
+        "islamabad-lahore"
+      ],
+      "facilities": [
+        "fuel",
+        "parking",
+        "restaurants",
+        "mosque",
+        "washrooms",
+        "workshop"
+      ]
+    },
+    {
+      "id": "chakri",
+      "name": "Chakri Service Area",
+      "chainageMetres": 311000,
+      "chainageAccuracy": "approximate",
+      "carriageways": [
+        "lahore-islamabad",
+        "islamabad-lahore"
+      ],
+      "facilities": [
+        "fuel",
+        "parking",
+        "restaurants",
+        "mosque",
+        "washrooms",
+        "workshop"
+      ]
+    }
+  ],
+  "modelingNotes": [
+    "Render each service area on both carriageways with its own slip road and acceleration/deceleration lanes.",
+    "Facility inventory is a gameplay target list and must be checked against current operator maps before claiming exact on-site businesses.",
+    "Do not place a service area until the route coverage includes its approximate chainage."
+  ]
+}
