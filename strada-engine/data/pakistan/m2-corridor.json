@@ -154,5 +154,10 @@
     "latitude": 33.5911088,
     "longitude": 72.8694744
   },
-  "osm_survey_status": "two_connected_carriageways_and_dem_profile_committed"
+  "osm_survey_status": "two_connected_carriageways_and_dem_profile_committed",
+  "salt_range_dem_high_point": {
+    "chainageMetres": 234500,
+    "elevationMetres": 836,
+    "accuracy": "highest sample in the committed route DEM; not an exact surveyed Salt Range boundary"
+  }
 }
