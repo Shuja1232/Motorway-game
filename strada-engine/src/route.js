@@ -2,6 +2,15 @@ import {Vector3, MathUtils} from 'three'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const M2_ROUTE=false
+// Direction-aware route helpers. The default Italian route is a single
+// two-way road; Pakistan mode replaces these with surveyed dual carriageways.
+export const headingForTravel=(d,sign=1)=>heading(d)+(sign<0?Math.PI:0)
+export const curveForTravel=(d,sign=1)=>curve(d)
+export const gradeForTravel=(d,sign=1)=>grade(d)
+export const bankForTravel=(d,sign=1)=>bank(d)
+export function roadPointForTravel(d,l=0,h=0,target=new Vector3(),sign=1){
+  return roadPoint(d,l,h,target)
+}
 export const TAU=Math.PI*2
 export const LENGTH=24000, STAGE=4000, CHUNK=80, PAVE=4.25, RAIL=4.68
 export const sections=[
