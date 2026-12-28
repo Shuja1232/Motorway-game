@@ -24,7 +24,7 @@ test('Pakistan route functions use the surveyed M-2 centreline and elevation',()
   assert.ok(Number.isFinite(grade(500)))
   assert.ok(Number.isFinite(bank(500)))
   const forward=direction(500,new Vector3())
-  assert.ok(Math.abs(Math.hypot(forward.x,forward.z)-1)<1e-6)
+  assert.ok(Math.abs(Math.hypot(forward.x,forward.y,forward.z)-1)<1e-6)
 })
 
 test('Pakistan road width constants represent three lanes per carriageway',()=>{
