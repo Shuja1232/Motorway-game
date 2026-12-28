@@ -34,7 +34,7 @@ const $=id=>document.getElementById(id),T=THREE,L=12000;
 let sel={dir:0,car:0,q:0};
 for(const [k,a] of [['dir',['Lahore se Islamabad','Islamabad se Lahore']],['car',['Sedan','Crossover','Hatchback']],['q',['Ultra','High','Medium']]])
  a.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{sel[k]=i;[...$(k).children].forEach((c,j)=>c.className=j==i?'on':'')};$(k).append(b)});
-const R=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.physicallyCorrectLights=true;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.domElement.style.width='100%';R.domElement.style.height='100%';
+const R=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.physicallyCorrectLights=false;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.domElement.style.width='100%';R.domElement.style.height='100%';
 const S=new T.Scene();S.background=new T.Color(0x9cc3e6);S.fog=new T.Fog(0xbfd3e0,150,900);
 const C=new T.PerspectiveCamera(62,1,.5,1500);
 S.add(new T.HemisphereLight(0xcfe4ff,0x6b5a3a,.45));
@@ -48,7 +48,7 @@ const sky=new T.Mesh(new T.SphereGeometry(1200,32,20),new T.MeshBasicMaterial({m
 const M={},mat=c=>M[c]||(M[c]=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.82,metalness:.02}));
 const paint=c=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.2,metalness:.62,envMapIntensity:1.35});
 let qualityMode='ultra';
-function applyQuality(){const cfg={ultra:{pixel:2.5,shadows:true,anisotropy:16,exposure:1.05,fog:1050},high:{pixel:1.8,shadows:true,anisotropy:8,exposure:1.0,fog:900},medium:{pixel:1.2,shadows:false,anisotropy:4,exposure:.92,fog:760}}[qualityMode];R.setPixelRatio(Math.min(devicePixelRatio,cfg.pixel));R.shadowMap.enabled=cfg.shadows;sun.castShadow=cfg.shadows;sun.shadow.mapSize.set(2048,2048);R.toneMappingExposure=cfg.exposure;S.fog.far=cfg.fog;for(const m of Object.values(M)){if(m.map)m.map.anisotropy=Math.min(cfg.anisotropy,R.capabilities.getMaxAnisotropy());m.needsUpdate=true}R.setSize(innerWidth,innerHeight)}
+function applyQuality(){const cfg={ultra:{pixel:2.5,shadows:true,anisotropy:16,exposure:1.05,fog:1050},high:{pixel:1.8,shadows:true,anisotropy:8,exposure:1.0,fog:900},medium:{pixel:1.2,shadows:false,anisotropy:4,exposure:.92,fog:760}}[qualityMode];R.setPixelRatio(Math.min(devicePixelRatio,cfg.pixel));R.shadowMap.enabled=cfg.shadows;sun.castShadow=cfg.shadows;sun.shadow.mapSize.set(2048,2048);R.toneMappingExposure=cfg.exposure;S.fog.far=cfg.fog;for(const m of Object.values(M)){if(m.map)m.map.anisotropy=Math.min(cfg.anisotropy,R.capabilities.getMaxAnisotropy());m.needsUpdate=true}if(typeof tar!=='undefined'&&tar.map)tar.map.anisotropy=Math.min(cfg.anisotropy,R.capabilities.getMaxAnisotropy());R.setSize(innerWidth,innerHeight)}
 const BOX=new T.BoxGeometry(1,1,1);
 function box(p,w,h,d,c,x,y,z){const m=new T.Mesh(BOX,typeof c=='object'?c:mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=h>.5;m.receiveShadow=true;p.add(m);return m}
 // road centre: straight on the plains, winding in the Salt Range
