@@ -17,8 +17,13 @@ Open `m2-safar.html` in a browser or deploy this repository with Cloudflare Page
 - Increased AI traffic count from 60 to 104 vehicles
 - **New:** rain toggle with animated rainfall and denser mist
 - **New:** day/night lighting toggle
-- **New:** CC0 realistic sedan GLB (1.9 MB, embedded PBR textures) loads for the Sedan choice and matching sedan traffic, with procedural fallback if the asset/CDN is unavailable; buses and trucks retain separate models
+- **New:** CC0 realistic sedan GLB (1.9 MB, embedded PBR textures) is requested from Mint's CDN for the Sedan choice and ordinary sedan traffic; procedural fallback remains if the CDN is unavailable. This is a generic sedan, not a Toyota/Corolla model.
 - Mobile-sized camera and weather controls
+
+## V2.2 mobile rendering update
+- Disabled real-time shadow maps on mobile to address the large dark rectangular shadow artifact reported on iPhone.
+- The sedan GLB is normalized to a 4.55 m length from its measured bounding box, with shadow casting/receiving disabled on the model.
+- This update is committed to all three Pages entry files. It has not yet been verified on the user's iPhone; the live-device check is still required.
 
 ## Performance
 The world is generated from lightweight Three.js geometry and instanced trees. This keeps the first version relatively small for iPhone/iPad. The quality selector changes renderer pixel ratio and shadows.
