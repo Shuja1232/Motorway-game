@@ -13,6 +13,7 @@ export default defineConfig({
   },
   build:pakistan?{
     outDir:'dist-pakistan',
-    emptyOutDir:true
+    emptyOutDir:true,
+    sourcemap:true
   }:undefined
 })
