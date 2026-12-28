@@ -77,7 +77,7 @@ function orderComponent(component,index){
   const total=chainage.at(-1)
   assert.ok(total>50000&&total<180000,`Unexpected surveyed length: ${Math.round(total)} m`)
   return {osmWayCount:ordered.length,osmWayIds:ordered,lengthMetres:Math.round(total),points:points.map((p,i)=>[
-    Number(chainage[i].toFixed(1)),Number((p.lon*111320*Math.cos(origin.lat*Math.PI/180)).toFixed(2)),
+    Number(chainage[i].toFixed(1)),Number(((p.lon-origin.lon)*111320*Math.cos(origin.lat*Math.PI/180)).toFixed(2)),
     Number(((p.lat-origin.lat)*111132).toFixed(2)),Number(p.lat.toFixed(7)),Number(p.lon.toFixed(7))
   ])}
 }
