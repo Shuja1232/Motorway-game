@@ -1,13 +1,13 @@
 import {LENGTH,clamp,mix,M2_ROUTE} from './route.js'
 import {binary} from './asset.js'
+import {ghostFormat} from './ghost-format.js'
 
 // One personal best across all three cars. A 13 minute drive takes roughly
 // 150 KiB before base64 encoding. Long runs compact in place, keeping a hard
 // cap even when someone leaves their car parked with the timer running.
 const MAGIC=0x31524153,HEADER=16,SIZE=16,CAP=32768,STEP=1/12
-const DISTANCE_SCALE=M2_ROUTE?100/3:100
-const ROUTE_TAG=M2_ROUTE?Math.round(LENGTH/1000):LENGTH
-const DISTANCE_TOLERANCE=1/DISTANCE_SCALE
+const format=ghostFormat(LENGTH,M2_ROUTE)
+const {distanceScale:DISTANCE_SCALE,routeTag:ROUTE_TAG,tolerance:DISTANCE_TOLERANCE}=format
 const storageKey=M2_ROUTE?'strada-pakistan-ghost-1':'strada-passo-sera-ghost-1'
 function hash(view){
   const u=new Uint8Array(view.buffer,view.byteOffset,view.byteLength)
@@ -47,7 +47,7 @@ export class Recorder{
     }
     const v=this.view,i=HEADER+this.n*SIZE
     v.setUint32(i,ms,true)
-    const units=Math.round(clamp(s.d,0,LENGTH)*DISTANCE_SCALE)
+    const units=format.encodeDistance(s.d)
     v.setUint16(i+4,units&65535,true)
     v.setUint8(i+6,units>>>16)
     v.setInt16(i+7,Math.round(s.l*1000),true)
@@ -99,7 +99,7 @@ export class GhostLine{
     let d=0,t=0,farthest=-1
     for(let i=0;i<n;i++){
       const mark=this.distance(i),stamp=this.clock(i)
-      if(mark>LENGTH+DISTANCE_TOLERANCE||Math.abs(this.v.getInt16(HEADER+i*SIZE+7,true))>6400||
+      if(!format.validDistance(mark)||Math.abs(this.v.getInt16(HEADER+i*SIZE+7,true))>6400||
         (i===0?(mark!==0||stamp!==0):stamp<=t))throw Error('Invalid drive sample')
       if(mark>farthest){
         this.gates[this.count++]=i
@@ -107,13 +107,13 @@ export class GhostLine{
       }
       d=mark;t=stamp
     }
-    if(Math.abs(d-LENGTH)>DISTANCE_TOLERANCE)throw Error('No finish')
+    if(!format.complete(d))throw Error('No finish')
     this.duration=t
   }
   clock(i){return this.v.getUint32(HEADER+i*SIZE,true)*.001}
   distance(i){
     const offset=HEADER+i*SIZE
-    return (this.v.getUint16(offset+4,true)+this.v.getUint8(offset+6)*65536)/DISTANCE_SCALE
+    return format.decodeDistance(this.v.getUint16(offset+4,true)+this.v.getUint8(offset+6)*65536)
   }
   split(d){
     if(d<=0)return 0
