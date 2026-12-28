@@ -1,6 +1,6 @@
-import {LENGTH} from './route.js'
+import {LENGTH,M2_ROUTE} from './route.js'
 
-const key='strada-passo-sera-road-bookmark'
+const key=M2_ROUTE?'strada-pakistan-road-bookmark':'strada-passo-sera-road-bookmark'
 const valid=d=>Number.isInteger(d)&&d>=100&&d<LENGTH-40
 
 // A free-drive bookmark is a position on the road, never a timed run or a
