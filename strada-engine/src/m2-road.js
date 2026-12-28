@@ -33,7 +33,7 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endSt
     const d=stations[row]
     for(const offset of offsets){
       vertex(positions,pointAt(d,offset,carriageway))
-      uv.push(offset+half,d)
+      uv.push(offset,d)
     }
   }
   for(let row=0;row<stations.length-1;row++){
