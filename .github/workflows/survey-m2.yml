@@ -1,0 +1,34 @@
+name: Survey Pakistan M-2 from OpenStreetMap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout STRADA Pakistan branch
+        uses: actions/checkout@v4
+        with:
+          ref: strada-pakistan
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and validate M-2 geometry
+        run: node strada-engine/tools/fetch-m2-osm.mjs
+      - name: Commit surveyed OSM geometry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add strada-engine/data/pakistan/m2-osm-ways.json
+          if git diff --cached --quiet; then
+            echo "OSM geometry is unchanged."
+            exit 0
+          fi
+          git commit -m "Add OpenStreetMap M-2 motorway geometry"
+          git push origin HEAD:strada-pakistan
