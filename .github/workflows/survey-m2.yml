@@ -35,12 +35,12 @@ jobs:
         run: node strada-engine/tools/build-m2-route.mjs
       - name: Fetch Copernicus DEM elevation profile
         run: node strada-engine/tools/fetch-m2-elevation.mjs
-      - name: Run M-2 route and road mesh tests
-        working-directory: strada-engine
-        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js
       - name: Install STRADA dependencies
         working-directory: strada-engine
         run: npm ci
+      - name: Run M-2 route and road mesh tests
+        working-directory: strada-engine
+        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js
       - name: Run full STRADA test suite
         working-directory: strada-engine
         run: npm test
