@@ -20,11 +20,15 @@ h1{margin:0;font-size:30px;border:3px solid #fff;border-radius:8px;padding:6px 2
 #sign{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#0b5a34;border:2px solid #fff;border-radius:8px;padding:6px 16px;white-space:nowrap}
 #tools{position:fixed;right:8px;top:calc(56px + env(safe-area-inset-top,0px));display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:96vw}#tools button{padding:7px 9px;font-size:12px}#horn{background:#9b351f}#lights.active{background:#e8b33a;color:#111}#sound.muted{background:#555}
 #spd{font-size:34px}
+#quickControls{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(158px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;z-index:20}
+#quickControls button{width:56px;height:56px;padding:0;border-radius:50%;font-size:27px;background:#111d;border:2px solid #fff;box-shadow:0 2px 8px #0009;touch-action:none}
+#quickHorn{background:#9b351f!important}
+#quickLights.active{background:#e8b33a!important;color:#111}
 #g,#b{font-size:18px;padding:0}
 @media (orientation:portrait){#hud{bottom:auto;top:calc(116px + env(safe-area-inset-top,0px))}#l,#r,#g,#b{width:68px}#r{left:calc(90px + env(safe-area-inset-left,0px))}#b{right:calc(90px + env(safe-area-inset-right,0px))}}
 </style></head><body>
 <div id="ui" hidden><div id="sign"></div><div id="hud"><div id="spd">0</div><div id="info"></div></div>
-<div id="tools"><button id="cam">Camera</button><button id="horn">Horn</button><button id="lights">Lights: Off</button><button id="sound">Sound: On</button><button id="turn">U-turn</button><button id="weather">Rain: Off</button><button id="time">Day</button><button id="home">Menu</button></div>
+<div id="tools"><button id="cam">Camera</button><button id="horn">Horn</button><button id="lights">Lights: Off</button><button id="sound">Sound: On</button><button id="turn">U-turn</button><button id="weather">Rain: Off</button><button id="time">Day</button><button id="home">Menu</button></div><div id="quickControls"><button id="quickHorn" aria-label="Horn" title="Hold to honk">📢</button><button id="quickLights" aria-label="Headlights" title="Headlights on/off">💡</button></div>
 <button class="p" id="l">◀</button><button class="p" id="r">▶</button><button class="p" id="b">Brake</button><button class="p" id="g">Gas</button></div>
 <div id="menu"><h1>M2 Safar</h1><div class="row" id="dir"></div><div class="row" id="car"></div><div class="row" id="q"></div><button id="go" class="on">Safar shuru karo</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -133,7 +137,7 @@ function upgradeToRealistic(old){
  if(!old||!realisticTemplate)return old;
  const replacement=buildRealisticCar();
  replacement.position.copy(old.position); replacement.rotation.copy(old.rotation);
- replacement.visible=old.visible; S.add(replacement); S.remove(old); return replacement;
+ replacement.visible=old.visible;\n // Keep the cockpit and light objects when the optional 3D car replaces the fallback.\n for(const key of ['dashboard','headlamps']){if(old.userData&&old.userData[key]){replacement.userData[key]=old.userData[key];if(key==='dashboard')replacement.add(old.userData[key]);else old.userData[key].forEach(item=>{if(item.isSpotLight)replacement.add(item);else if(item.lens)replacement.add(item.lens)});}}\n S.add(replacement); S.remove(old); if(replacement.userData.headlamps)setLights(lightsOn); return replacement;
 }
 try{
  const gltfLoader=new T.GLTFLoader();
@@ -176,7 +180,7 @@ function hornStart(){
 function hornStop(){if(!hornNodes.length||!audioCtx)return;const [o1,o2,g]=hornNodes;g.gain.setTargetAtTime(.0001,audioCtx.currentTime,.06);o1.stop(audioCtx.currentTime+.25);o2.stop(audioCtx.currentTime+.25);hornNodes=[]}
 function setLights(force){lightsOn=force===undefined?!lightsOn:force;if(!me)return;
  if(me.userData.headlamps)me.userData.headlamps.forEach(l=>{if(l.isSpotLight)l.visible=lightsOn;else if(l.lens)l.lens.material.emissiveIntensity=lightsOn?.9:0});
- $('lights').textContent=lightsOn?'Lights: On':'Lights: Off';$('lights').classList.toggle('active',lightsOn);
+ $('lights').textContent=lightsOn?'Lights: On':'Lights: Off';$('lights').classList.toggle('active',lightsOn);if($('quickLights'))$('quickLights').classList.toggle('active',lightsOn);
 }
 function addPlayerDetails(car){
  const dash=new T.Group();dash.visible=false;
@@ -202,8 +206,7 @@ function addPlayerDetails(car){
 }
 const K={};
 for(const id of['l','r','g','b']){const e=$(id);e.onpointerdown=ev=>{e.setPointerCapture(ev.pointerId);K[id]=1};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>K[id]=0}
-$('horn').onpointerdown=ev=>{ev.preventDefault();initAudio();hornStart()};$('horn').onpointerup=$('horn').onpointercancel=$('horn').onlostpointercapture=hornStop;
-$('lights').onclick=()=>setLights();
+function bindHornButton(el){el.onpointerdown=ev=>{ev.preventDefault();if(el.setPointerCapture)try{el.setPointerCapture(ev.pointerId)}catch(_){}initAudio();hornStart()};el.onpointerup=el.onpointercancel=el.onlostpointercapture=hornStop}\nbindHornButton($('horn'));bindHornButton($('quickHorn'));\n$('lights').onclick=()=>setLights();$('quickLights').onclick=()=>setLights();
 $('sound').onclick=()=>{if(!audioCtx)initAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();soundEnabled=!soundEnabled;$('sound').classList.toggle('muted',!soundEnabled);$('sound').textContent=soundEnabled?'Sound: On':'Sound: Off';if(!soundEnabled){hornStop();if(engineGain)engineGain.gain.setTargetAtTime(0,audioCtx.currentTime,.05)}};
 onkeydown=e=>{if(keys[e.key])K[keys[e.key]]=1;if(e.key.toLowerCase()==='h'){initAudio();hornStart()}};
 onkeyup=e=>{if(keys[e.key])K[keys[e.key]]=0;if(e.key.toLowerCase()==='h')hornStop()};
