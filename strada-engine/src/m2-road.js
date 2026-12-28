@@ -19,12 +19,13 @@ function pointAt(station,offset,carriageway){
  * mesh packet. The outer shoulders and three 3.75 m lanes share one continuous
  * surface; lane/edge paint is returned separately for material control.
  */
-export function buildM2Road(carriageway=0,step=M2_ROAD_STEP){
+export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endStation=M2_SURVEY_LENGTH){
   if(!Number.isInteger(carriageway)||carriageway<0||carriageway>1)throw new RangeError('Unknown M-2 carriageway')
   if(!Number.isFinite(step)||step<2||step>50)throw new RangeError('Road sample step must be between 2 and 50 metres')
-  const stations=[]
-  for(let d=0;d<M2_SURVEY_LENGTH;d+=step)stations.push(d)
-  if(stations.at(-1)!==M2_SURVEY_LENGTH)stations.push(M2_SURVEY_LENGTH)
+  if(!Number.isFinite(startStation)||!Number.isFinite(endStation)||startStation<0||endStation>M2_SURVEY_LENGTH||endStation<=startStation)throw new RangeError('Road chunk stations must be within the surveyed route')
+  const stations=[startStation]
+  for(let d=startStation+step;d<endStation;d+=step)stations.push(d)
+  if(stations.at(-1)!==endStation)stations.push(endStation)
   const half=M2_LANES*M2_LANE_WIDTH/2+M2_SHOULDER_WIDTH
   const offsets=[-half,-M2_LANES*M2_LANE_WIDTH/2,-M2_LANE_WIDTH/2,M2_LANE_WIDTH/2,M2_LANES*M2_LANE_WIDTH/2,half]
   const positions=[],uv=[],indices=[]
@@ -50,9 +51,9 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP){
     {offset:M2_LANES*M2_LANE_WIDTH/2,dashed:false}
   ]
   for(const {offset,dashed} of paintLines){
-    for(let d=0;d<M2_SURVEY_LENGTH;d+=2){
+    for(let d=Math.floor(startStation/2)*2;d<endStation;d+=2){
       if(!dashed||d%18<6){
-        const p=pointAt(d,offset,carriageway),q=pointAt(Math.min(M2_SURVEY_LENGTH,d+2),offset,carriageway)
+        const p=pointAt(Math.max(startStation,d),offset,carriageway),q=pointAt(Math.min(endStation,d+2),offset,carriageway)
         const base=paintPositions.length/3
         for(const [v,u] of [[p,-.055],[p,.055],[q,-.055],[q,.055]]){
           paintPositions.push(v.x,v.y+.012,v.z);paintUv.push(u,d)
@@ -62,13 +63,18 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP){
     }
   }
   return {
-    carriageway, surveyed:true, lengthMetres:M2_SURVEY_LENGTH, sampleStep:step,
+    carriageway, surveyed:true, startStation, endStation, lengthMetres:endStation-startStation, sampleStep:step,
     stations, positions:new Float32Array(positions),uv:new Float32Array(uv),indices:new Uint32Array(indices),
     paintPositions:new Float32Array(paintPositions),paintUv:new Float32Array(paintUv),paintIndices:new Uint32Array(paintIndices),
     vertexCount:positions.length/3,triangleCount:indices.length/3
   }
 }
 
-export function buildM2RoadPair(step=M2_ROAD_STEP){
-  return [buildM2Road(0,step),buildM2Road(1,step)]
+export function buildM2RoadPair(step=M2_ROAD_STEP,startStation=0,endStation=M2_SURVEY_LENGTH){
+  return [buildM2Road(0,step,startStation,endStation),buildM2Road(1,step,startStation,endStation)]
+}
+
+/** Build just one streamed 80 m STRADA chunk (or another requested interval). */
+export function buildM2RoadChunk(carriageway,startStation,endStation,step=M2_ROAD_STEP){
+  return buildM2Road(carriageway,step,startStation,endStation)
 }
