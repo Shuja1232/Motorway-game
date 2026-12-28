@@ -1,4 +1,5 @@
 name: Validate STRADA Pakistan route and build
+# Run against the latest committed route/elevation dataset after survey refreshes.
 
 concurrency:
   group: pakistan-m2-validation
