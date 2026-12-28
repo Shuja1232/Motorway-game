@@ -43,3 +43,21 @@ Sources disagree on total route length: NHMP's current travel advisory describes
 - Approximate service-area chainages (OSRM/OSM-based): https://explorepakistan.live/destinations/guides/best-rest-areas-on-pakistan-motorways
 - FWO service-area list: https://fwosmartmotorways.com/m2.php
 - M-2 bridge inventory (contractor portfolio): https://acl.com.pk/portfolio-item/pakistan-motorway-m-2/
+
+
+## Current machine-readable corridor dataset (2026-12-29)
+
+The first end-to-end connected OSM survey is now committed:
+
+- 357 OSM motorway ways and 8,926 source geometry points were collected inside the expanded Lahore–Islamabad search bounds.
+- Two independent carriageway polylines are compiled, approximately 350,122 m and 350,113 m long.
+- Each carriageway retains 4,192 / 4,273 surveyed points, respectively.
+- A 1,402-point Copernicus DEM 2021 GLO-90 elevation profile covers 350,113 m.
+- The surveyed end is at approximately 33.5911 N, 72.8694 E (Thalian / Islamabad approach), not an invented extension to Islamabad city.
+- The route engine uses the shorter matched route/elevation coverage, so it cannot drive beyond the DEM-backed survey.
+
+The measured OSM chainage is about 350.1 km, while NHMP's current advisory reports 367 km. This ~17 km difference remains unresolved. It may reflect differences in official start/end chainage or missing OSM geometry; do not stretch or extrapolate the route to hide it. The game currently models the surveyed 350.1 km and labels the end as the surveyed M-2 segment until the discrepancy is reconciled.
+
+## Still not modeled as confirmed geometry
+
+The route dataset does not yet include exact Ravi bridge station, Salt Range/Kallar Kahar terrain footprint, the eight reported river/drain bridges, stream/nullah crossings, or service-area slip-road polygons. The five service-area chainages in `m2-service-areas.json` remain approximate navigation anchors. Those features must be surveyed before being represented as exact real-world structures.
