@@ -326,7 +326,7 @@ export class Renderer {
       this.chunks.delete(k);release(g)
     }
     for(let i=c-rear;i<=c+road;i++)if(!this.chunks.has(i)){
-      const g=corridor(i*CHUNK,this.materials,this.landscape.get('road',i))
+      const g=M2_ROUTE?corridor(i*CHUNK,this.materials):corridor(i*CHUNK,this.materials,this.landscape.get('road',i))
       this.chunks.set(i,g)
       this.stage.add(g)
       g.updateMatrixWorld(true)
