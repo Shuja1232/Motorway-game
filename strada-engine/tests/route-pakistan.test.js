@@ -1,0 +1,36 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Vector3} from 'three'
+import {LENGTH,STAGE,CHUNK,PAVE,RAIL,M2_ROUTE,sections,finishName,heading,grade,bank,altitude,roadPoint,direction,terrainHeight,groundPoint,stageAt} from '../src/route-pakistan.js'
+import {sampleM2} from '../src/m2-route.js'
+
+test('Pakistan route adapter is explicitly bounded by surveyed M-2 coverage',()=>{
+  assert.equal(M2_ROUTE,true)
+  assert.ok(LENGTH>100000&&LENGTH<180000)
+  assert.equal(STAGE,20000)
+  assert.equal(CHUNK,80)
+  assert.equal(sections.length,6)
+  assert.match(finishName,/surveyed/i)
+  assert.equal(stageAt(0),0)
+  assert.equal(stageAt(LENGTH),5)
+})
+
+test('Pakistan route functions use the surveyed M-2 centreline and elevation',()=>{
+  const sample=sampleM2(500,0)
+  const p=roadPoint(500,0,0,new Vector3())
+  assert.ok(p.distanceTo(new Vector3(sample.x,sample.y,sample.z))<1e-6)
+  assert.ok(Math.abs(altitude(500)-sample.y)<1e-6)
+  assert.ok(Number.isFinite(heading(500)))
+  assert.ok(Number.isFinite(grade(500)))
+  assert.ok(Number.isFinite(bank(500)))
+  const forward=direction(500,new Vector3())
+  assert.ok(Math.abs(Math.hypot(forward.x,forward.z)-1)<1e-6)
+})
+
+test('Pakistan road width constants represent three lanes per carriageway',()=>{
+  assert.equal(PAVE,5.625)
+  assert.ok(RAIL>PAVE)
+  assert.ok(terrainHeight(500,0)<1000)
+  const ground=groundPoint(500,PAVE+10)
+  assert.ok(Number.isFinite(ground.x)&&Number.isFinite(ground.y)&&Number.isFinite(ground.z))
+})
