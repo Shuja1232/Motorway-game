@@ -35,6 +35,15 @@ jobs:
       - name: Run route geometry tests
         working-directory: strada-engine
         run: node --test tests/m2-route.test.js
+      - name: Install STRADA dependencies
+        working-directory: strada-engine
+        run: npm ci
+      - name: Run full STRADA test suite
+        working-directory: strada-engine
+        run: npm test
+      - name: Verify STRADA production build
+        working-directory: strada-engine
+        run: npm run build
       - name: Commit surveyed OSM geometry
         run: |
           git config user.name "github-actions[bot]"
