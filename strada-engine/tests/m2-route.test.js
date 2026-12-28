@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 
 const file=new URL('../data/pakistan/m2-route-lines.json',import.meta.url)
+const elevationFile=new URL('../data/pakistan/m2-elevation.json',import.meta.url)
 
 test('M-2 survey compiler preserves two connected carriageways',async()=>{
   const data=JSON.parse(await readFile(file,'utf8'))
@@ -41,7 +42,8 @@ test('Copernicus DEM profile covers the surveyed M-2 segment',async()=>{
   }
 })
 
-test('DEM profile captures the Salt Range high terrain near Kallar Kahar',()=>{
+test('DEM profile captures the Salt Range high terrain near Kallar Kahar',async()=>{
+  const elevationData=JSON.parse(await readFile(elevationFile,'utf8'))
   const high=elevationData.points.reduce((best,p)=>p[1]>best[1]?p:best,elevationData.points[0])
   assert.ok(high[1]>800)
   assert.ok(high[0]>220000&&high[0]<250000)
