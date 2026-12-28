@@ -287,7 +287,7 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='race'){
-      body='<div class="stack"><div class="kicker">'+(M2_ROUTE?'Pakistan M-2':'Passo Sera')+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><div class="subhead">'+lineup.length+' cars to '+finishName+'</div>'+
+      body='<div class="stack"><div class="kicker">'+(M2_ROUTE?'Pakistan M-2':'Passo Sera')+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><div class="subhead">'+(M2_ROUTE?lineup.length:6)+' cars to '+finishName+'</div>'+
         '<div class="detail">Start on throttle. The first car across the line wins. '+(M2_ROUTE?'Watch your braking distance and keep clear of slower traffic.':'Watch for wet braking zones and slower cars in the tunnels.')+'</div>'+
         raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
       footer=backHint
