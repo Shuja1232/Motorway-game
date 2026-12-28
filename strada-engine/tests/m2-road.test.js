@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {M2_SURVEY_LENGTH,sampleM2} from '../src/m2-route.js'
 import {buildM2Road,buildM2RoadPair,buildM2RoadChunk,M2_LANE_WIDTH,M2_LANES} from '../src/m2-road.js'
+import {createM2RoadGeometries} from '../src/m2-road-three.js'
 
 test('M-2 road builder creates a continuous surveyed three-lane surface',()=>{
   const road=buildM2Road(0,50)
@@ -60,4 +61,18 @@ test('M-2 asphalt and paint triangles face upward',()=>{
   }
   assert.ok(normalY(road.positions,road.indices)>0)
   assert.ok(normalY(road.paintPositions,road.paintIndices)>0)
+})
+
+test('M-2 mesh packets convert into renderer-ready Three.js geometries',()=>{
+  const packet=buildM2RoadChunk(0,0,80,10)
+  const {road,paint}=createM2RoadGeometries(packet)
+  assert.ok(road.isBufferGeometry)
+  assert.ok(paint.isBufferGeometry)
+  assert.ok(road.attributes.normal)
+  assert.ok(paint.attributes.normal)
+  assert.ok(road.boundingSphere.radius>0)
+  assert.ok(paint.boundingSphere.radius>0)
+  assert.equal(road.index.count,packet.indices.length)
+  assert.equal(paint.index.count,packet.paintIndices.length)
+  road.dispose();paint.dispose()
 })
