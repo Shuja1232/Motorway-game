@@ -9,6 +9,9 @@ import {signAt} from './sign-sites.js'
 import {erect,finishKit} from './placards.js'
 import {cuts} from './scatter.js'
 import {tunnelLampColors} from './tunnels-light.js'
+import {M2_SURVEY_LENGTH,M2_ROAD_STEP} from './m2-road.js'
+import {buildM2RoadChunk} from './m2-road.js'
+import {createM2RoadGeometries} from './m2-road-three.js'
 import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
 
 const V=T.Vector3
@@ -298,4 +301,31 @@ export function corridor(start,materials,data=roadData(start)){
     }
   }
   return g
+}
+
+
+/**
+ * Build the two surveyed M-2 carriageways for one streamed renderer chunk.
+ * The original corridor() remains untouched for STRADA's Italian route.
+ */
+export function corridorM2Pair(start,materials,step=M2_ROAD_STEP){
+  const group=new T.Group()
+  group.name='M-2 • '+start+' m'
+  if(start>=M2_SURVEY_LENGTH)return group
+  const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
+  const material=materials.m2Road||materials.road
+  for(const carriageway of [0,1]){
+    const packet=buildM2RoadChunk(carriageway,start,end,step)
+    const {road,paint}=createM2RoadGeometries(packet)
+    paint?.dispose()
+    const mesh=new T.Mesh(road,material)
+    mesh.name='M-2 carriageway '+carriageway
+    mesh.layers.set(1)
+    mesh.renderOrder=-3
+    group.add(mesh)
+  }
+  group.userData.surveyed=true
+  group.userData.startStation=start
+  group.userData.endStation=end
+  return group
 }
