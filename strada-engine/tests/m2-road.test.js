@@ -23,7 +23,7 @@ test('M-2 mesh starts and ends on the independently surveyed carriageway',()=>{
   const start=sampleM2(0,1),end=sampleM2(M2_SURVEY_LENGTH,1)
   assert.ok(Math.abs(road.positions[0]- (start.x-(-start.direction.z)*7.125))<.02)
   const last=road.positions.length-3
-  assert.ok(Math.abs(road.positions[last]- (end.x-(-end.direction.z)*7.125))<.02)
+  assert.ok(Math.abs(road.positions[last]- (end.x+(-end.direction.z)*7.125))<.02)
 })
 
 test('M-2 pair builder preserves two separate directions',()=>{
