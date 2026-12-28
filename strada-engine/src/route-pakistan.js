@@ -111,7 +111,7 @@ export function curveForTravel(d,sign=1){
   return angleDelta(b,a)/6
 }
 export function bankForTravel(d,sign=1){
-  return clamp(-curveForTravel(d,sign)*.72,-.065,.065)
+  return clamp(-curveForTravel(d,sign)*.72*sign,-.065,.065)
 }
 export function sidePoint(d,l,h=0,target=new Vector3()){
   return roadPoint(d,l,h,target)
