@@ -1,0 +1,1358 @@
+From 935302b512532e2566802b1549e14a31d2ab85b7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 04:21:08 +0500
+Subject: [PATCH] M-2: single road coordinate system, fix oncoming traffic,
+ barriers, ground and vegetation
+
+- Fix oncoming cars swerving when the heading wrapped past +/-180 degrees
+- Three 3.65 m lanes each way with keep-left lane discipline
+- Shared (station, lateral) frame for road, traffic, barriers and terrain
+- Visible median barriers and guardrails matching the collision limits
+- Re-enable vegetation with M-2 planting; farm plots and Salt Range ground
+- Remove Alpine skyline and lake horizon; dry default; km/h
+---
+ .github/workflows/validate-m2.yml          |   8 +-
+ STRADA-PAKISTAN-PLAN.md                    |   7 ++
+ strada-engine/src/climate.js               |   6 +-
+ strada-engine/src/contact-trails.js        |   4 +-
+ strada-engine/src/contact.js               |   4 +-
+ strada-engine/src/drive.js                 |   4 +-
+ strada-engine/src/flex.js                  |   4 +-
+ strada-engine/src/leaf-drift.js            |   4 +-
+ strada-engine/src/leaves.js                |   6 +-
+ strada-engine/src/light.js                 |   9 +-
+ strada-engine/src/m2-frame.js              |  75 ++++++++++++
+ strada-engine/src/m2-road.js               |  39 ++++---
+ strada-engine/src/main.js                  |   1 +
+ strada-engine/src/renderer.js              |  14 +--
+ strada-engine/src/rival.js                 |   4 +-
+ strada-engine/src/road.js                  |  86 ++++++++------
+ strada-engine/src/route-pakistan.js        |  82 ++++++-------
+ strada-engine/src/route.js                 |  10 ++
+ strada-engine/src/scatter.js               |  48 +++++++-
+ strada-engine/src/surface.js               |  45 +++++++-
+ strada-engine/src/traffic.js               | 127 +++++++++++++++++----
+ strada-engine/tests/m2-road.test.js        |  22 ++--
+ strada-engine/tests/m2-traffic.test.js     |  47 ++++++++
+ strada-engine/tests/route-pakistan.test.js |  53 +++++----
+ 24 files changed, 528 insertions(+), 181 deletions(-)
+ create mode 100644 strada-engine/src/m2-frame.js
+ create mode 100644 strada-engine/tests/m2-traffic.test.js
+
+diff --git a/.github/workflows/validate-m2.yml b/.github/workflows/validate-m2.yml
+index fa357da..60a9a35 100644
+--- a/.github/workflows/validate-m2.yml
++++ b/.github/workflows/validate-m2.yml
+@@ -12,6 +12,12 @@ on:
+     paths:
+       - '.github/workflows/validate-m2.yml'
+       - 'strada-engine/src/m2-route.js'
++      - 'strada-engine/src/m2-frame.js'
++      - 'strada-engine/src/contact.js'
++      - 'strada-engine/src/scatter.js'
++      - 'strada-engine/src/light.js'
++      - 'strada-engine/src/climate.js'
++      - 'strada-engine/tests/m2-traffic.test.js'
+       - 'strada-engine/src/m2-road.js'
+       - 'strada-engine/src/m2-road-three.js'
+       - 'strada-engine/src/road.js'
+@@ -63,7 +69,7 @@ jobs:
+         run: npm ci
+       - name: Run M-2 route and road mesh tests
+         working-directory: strada-engine
+-        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js tests/route-pakistan.test.js
++        run: node --test tests/m2-route.test.js tests/m2-route-adapter.test.js tests/m2-road.test.js tests/route-pakistan.test.js tests/m2-traffic.test.js
+       - name: Run full STRADA test suite
+         working-directory: strada-engine
+         run: npm test
+diff --git a/STRADA-PAKISTAN-PLAN.md b/STRADA-PAKISTAN-PLAN.md
+index 915fc5e..786b73b 100644
+--- a/STRADA-PAKISTAN-PLAN.md
++++ b/STRADA-PAKISTAN-PLAN.md
+@@ -193,3 +193,10 @@ The earlier 119 km statements above describe the initial survey milestone only.
+ - Italian lake/basin, village, cableway, fort, port, waterfall, observatory and river/coast geometry are also disabled in Pakistan mode until their Pakistan replacements are surveyed. Generic vegetation/terrain layers and the cockpit remain available.
+ - Exact Ravi bridge, Kallar Kahar Lake, other waterway crossings, service-area buildings and Pakistani traffic models remain to be implemented from verified sources; no Italian structure is being passed off as a Pakistan feature.
+ - The latest validation is rerunning the headless Chromium smoke test after these changes.
++
++
++## Carriageway coordinate system (29 December 2026)
++
++- `strada-engine/src/m2-frame.js` defines one road coordinate system: station along the northbound survey, lateral metres to its right. The surveyed southbound line lies at `carriageOffset(station)`.
++- The driving line rounds off polyline kinks and the elevation profile is smoothed to remove DEM steps. Where the two surveyed centrelines are closer than 13.2 m they are drawn 13.2 m apart so both carriageways and a barrier fit.
++- Not yet built: interchanges, toll plazas, service-area buildings, bridges and water crossings, signs, Pakistani vehicles. Road widths are design assumptions, not surveyed values. Race and pair modes still use the two-lane positions.
+diff --git a/strada-engine/src/climate.js b/strada-engine/src/climate.js
+index cb86d1d..67730aa 100644
+--- a/strada-engine/src/climate.js
++++ b/strada-engine/src/climate.js
+@@ -1,4 +1,4 @@
+-import {smooth,tunnelShade} from './route.js'
++import {smooth,tunnelShade,M2_ROUTE} from './route.js'
+ 
+ // Distance fixes each rain band to the landscape. The player can double
+ // back through a front, or jump to a sector without waiting for a fade.
+@@ -7,7 +7,9 @@ const front=(x,a,b,c,d)=>smooth(a,b,x)*(1-smooth(c,d,x))
+ 
+ export function climate(out,mode,d){
+   let rain=0,cover=0,damp=1
+-  if(mode===0){
++  if(mode===0&&M2_ROUTE){
++    damp=0
++  }else if(mode===0){
+     // Cool air gathers beneath the canopy and again on the upper climb.
+     // Mist arrives before the first drops. Pavement takes longer to dry.
+     rain=.867*front(d,4440,4690,4970,5310)
+diff --git a/strada-engine/src/contact-trails.js b/strada-engine/src/contact-trails.js
+index bc97958..238b314 100644
+--- a/strada-engine/src/contact-trails.js
++++ b/strada-engine/src/contact-trails.js
+@@ -1,6 +1,6 @@
+ import * as T from 'three'
+ import {quad,preserveTags} from './weather.js'
+-import {heading,roadPoint,random,smooth,tunnelShade,clamp} from './route.js'
++import {CROWN,heading,roadPoint,random,smooth,tunnelShade,clamp} from './route.js'
+ 
+ const {sin,cos,min,max,abs}=Math
+ const count=1056, capacity=1040
+@@ -186,7 +186,7 @@ export class ContactTrails{
+     const a=cos(s.yaw),b=sin(s.yaw)
+     const d=s.d-side*(z*a+x*b)
+     const l=s.l+side*(x*a-z*b)
+-    const p=roadPoint(d,l,.015-.00117*l*l,this.p)
++    const p=roadPoint(d,l,.015-CROWN*l*l,this.p)
+     const h=heading(d)+s.yaw
+     const c=cos(h)*side,v=sin(h)*side
+     const wet=(traffic?this.u.damp.value:s.wetness)*(1-.64*tunnelShade(d))
+diff --git a/strada-engine/src/contact.js b/strada-engine/src/contact.js
+index b3dcd67..ed75673 100644
+--- a/strada-engine/src/contact.js
++++ b/strada-engine/src/contact.js
+@@ -1,7 +1,7 @@
+ import {lineup} from './motor.js'
+ import {setup} from './chassis.js'
+ import {impactRide} from './ride.js'
+-import {LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
++import {LENGTH,barrierAt,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
+ 
+ const {sin,cos,hypot,abs,max,min,sign,PI}=Math
+ export const WRECK_DELTA_V=15
+@@ -264,7 +264,7 @@ export function vehicleContact(player,traffic,isPlayer=true){
+ export function roadWidth(d,side,rails){
+   const deck=blend(d,bridges,6)
+   const tunnel=blend(d,tunnels,7)
+-  const ordinary=side<0?RAIL-.033:PAVE+.135
++  const ordinary=barrierAt(d,side)
+   return ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
+ }
+ export function barrierContact(s,isPlayer=true,rails=s.rails){
+diff --git a/strada-engine/src/drive.js b/strada-engine/src/drive.js
+index 6d3deee..ce9e353 100644
+--- a/strada-engine/src/drive.js
++++ b/strada-engine/src/drive.js
+@@ -71,7 +71,7 @@ export class Drive {
+     const d=mode==='race'?0:clamp(distance,0,LENGTH)
+     this.hitHistory.clear()
+     this.rails=new RailHistory()
+-    Object.assign(this,{mode,d,l:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
++    Object.assign(this,{mode,d,l:M2_ROUTE?0:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
+       started:false,finished:false,sector:stageAt(d),entry:d,passes:0,
+       sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:d===0,prevHeading:heading(d)})
+     if(this.weather!=null)climate(this,this.weather,d)
+@@ -94,7 +94,7 @@ export class Drive {
+     this.penalty+=penalty
+     // Search backwards, never skip metres of the timed course. Stay in
+     // the forward lane and clear both wrecks and following traffic.
+-    const l=this.pair?.host?-1.786:1.786
++    const l=this.pair?.host?-1.786:M2_ROUTE?0:1.786
+     let d=this.d
+     for(let i=0;i<21;i++){
+       const occupied=this.nearby.some(t=>{
+diff --git a/strada-engine/src/flex.js b/strada-engine/src/flex.js
+index b5da632..bdcf60c 100644
+--- a/strada-engine/src/flex.js
++++ b/strada-engine/src/flex.js
+@@ -1,4 +1,4 @@
+-import {roadPoint} from './route.js'
++import {CROWN,roadPoint} from './route.js'
+ 
+ // The STR1 wheel radius is the loaded rolling radius. The two dimensions
+ // below are the lip of the forging in coachwork.py and the free tread above
+@@ -150,7 +150,7 @@ function floorAt(w,origin,up,travel,point){
+   const x=Math.min(Math.abs(w.l),4.585)
+   const a=x<2.36?0:x<3.96?2.36:3.96
+   const b=x<2.36?2.36:x<3.96?3.96:4.585
+-  roadPoint(w.d,w.l,-.00117*(x*(a+b)-a*b),point).sub(origin)
++  roadPoint(w.d,w.l,-CROWN*(x*(a+b)-a*b),point).sub(origin)
+   // Ignore contact data from before a teleport. Limit casing travel
+   // when a projecting verge or a sideways slide puts a wheel off deck.
+   if(point.lengthSq()>9)return .009
+diff --git a/strada-engine/src/leaf-drift.js b/strada-engine/src/leaf-drift.js
+index ea02d3a..bd31ca2 100644
+--- a/strada-engine/src/leaf-drift.js
++++ b/strada-engine/src/leaf-drift.js
+@@ -1,5 +1,5 @@
+ import * as T from 'three'
+-import {blend,forests,towns,tunnels,bridges,ranges,roadPoint,TAU,smooth,clamp} from './route.js'
++import {CROWN,blend,forests,towns,tunnels,bridges,ranges,roadPoint,TAU,smooth,clamp} from './route.js'
+ import {bladeWidths} from './leaf-blade.js'
+ import {drainAt,studAt} from './road-detail.js'
+ 
+@@ -60,7 +60,7 @@ export function fillAir(cell,i,rng){
+ const lanes=[-4.585,-3.96,-2.36,0,2.36,3.96,4.585]
+ const sizeBySpecies=[1.14,1.086,.976,1.14]
+ const origin=new T.Vector3(),lateral=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3()
+-function vertex(result,d,l){return roadPoint(d,l,-.00117*l*l,result)}
++function vertex(result,d,l){return roadPoint(d,l,-CROWN*l*l,result)}
+ 
+ // Match the 2 m strips, diagonal and crown in road.js exactly. Following
+ // the smooth path instead puts the tips above or below the actual asphalt.
+diff --git a/strada-engine/src/leaves.js b/strada-engine/src/leaves.js
+index 5100de2..d49946d 100644
+--- a/strada-engine/src/leaves.js
++++ b/strada-engine/src/leaves.js
+@@ -1,6 +1,6 @@
+ import * as T from 'three'
+ import {common} from './light.js'
+-import {bank,grade,heading,roadPoint,smooth} from './route.js'
++import {CROWN,bank,grade,heading,roadPoint,smooth} from './route.js'
+ import {bladeMap,bladeWidths,foldedBlade} from './leaf-blade.js'
+ import {LeafStream,stride,airLimit,litterLimit,airPool,litterPool,fillAir,fillLitter,lift} from './leaf-drift.js'
+ 
+@@ -140,7 +140,7 @@ export class Leaves{
+     const h=q.h*(1-life)+.17*flutter
+     const l=q.l+1.14*cos(b)+flutter*.527
+     const d=q.d+.737*sin(b)+.633*cos(a*.571)
+-    const p=roadPoint(d,l,h-.00117*l*l,this.p)
++    const p=roadPoint(d,l,h-CROWN*l*l,this.p)
+     const size=strength*q.size*smooth(0,.15,life)*smooth(.08,.526,h)*smooth(1.69,5.64,cam.distanceToSquared(p))
+     if(size<.007)return
+     const m=this.m.makeRotationFromEuler(this.spin.set(flutter,2.4*b,1.43*sin(a*.69),'XYZ'))
+@@ -151,7 +151,7 @@ export class Leaves{
+     const f=phase*(2-phase),lifted=4*phase*(1-phase)
+     const d=q.d0+(q.d-q.d0)*f,l=q.l0+(q.l-q.l0)*f
+     const h=q.height*lifted*(.908+.092*sin(phase*13.8+q.turn))
+-    const p=roadPoint(d,l,h-.00117*l*l+.002,this.p)
++    const p=roadPoint(d,l,h-CROWN*l*l+.002,this.p)
+     const yaw=q.p-(1-f)*q.turn
+     const spread=smooth(.001,.069,h)
+     const m=this.slope.makeRotationFromEuler(this.spin.set(Math.atan(grade(d)),-heading(d),Math.atan(bank(d)-.00234*l),'YXZ'))
+diff --git a/strada-engine/src/light.js b/strada-engine/src/light.js
+index 6a88a32..3752992 100644
+--- a/strada-engine/src/light.js
++++ b/strada-engine/src/light.js
+@@ -1,3 +1,4 @@
++import {M2_ROUTE} from './route.js'
+ import * as T from 'three'
+ import {lampField} from './lamp-field.js'
+ import {climate} from './climate.js'
+@@ -242,9 +243,9 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
+ vec3 atmosphere(vec3 d){
+   float u=atan(d.x,-d.z)*itau+.5;
+   float angle=d.y*inversesqrt(max(.00001,1.-d.y*d.y));
+-  vec3 sky=air(d,u);
++  vec3 sky=air(${M2_ROUTE?'vec3(d.x,max(d.y,.014),d.z)':'d'},u);
+   vec3 c=sky;
+-  if(angle<.423)c=mountain(d,u,angle+eyePos.y*.000065,sky);
++  ${M2_ROUTE?'':'if(angle<.423)c=mountain(d,u,angle+eyePos.y*.000065,sky);'}
+   return c;
+ }
+ uniform sampler2D onda;
+@@ -335,8 +336,8 @@ export function makeSky(u){
+       void main(){
+         vec3 d=normalize(vDir);
+         vec3 c;
+-        if(d.y<-.00001 && cameraPosition.y>0.)c=lake(d,cameraPosition);
+-        else c=atmosphere(d);
++        ${M2_ROUTE?'c=atmosphere(d);':`if(d.y<-.00001 && cameraPosition.y>0.)c=lake(d,cameraPosition);
++        else c=atmosphere(d);`}
+         gl_FragColor=vec4(c,1.);
+       }`,side:T.BackSide,depthWrite:false,depthTest:true,
+   }))
+diff --git a/strada-engine/src/m2-frame.js b/strada-engine/src/m2-frame.js
+new file mode 100644
+index 0000000..10a8c52
+--- /dev/null
++++ b/strada-engine/src/m2-frame.js
+@@ -0,0 +1,75 @@
++// One road coordinate system for the whole M-2: station d is metres along the
++// surveyed Lahore->Islamabad carriageway, lateral l is metres to its right.
++// Pakistan keeps left, so the surveyed opposite carriageway lies at l = offset(d).
++import {M2_CARRIAGEWAYS,M2_SURVEY_LENGTH,sampleM2} from './m2-route.js'
++
++export const M2_LANE_WIDTH=3.65
++export const M2_LANES=3
++export const M2_LANE_CENTRES=[-M2_LANE_WIDTH,0,M2_LANE_WIDTH] // slow, middle, overtaking
++export const M2_PAINT_EDGE=M2_LANE_WIDTH*M2_LANES/2
++export const M2_OUTER=8          // asphalt edge of the outer (left) shoulder
++export const M2_INNER_MAX=6.6    // furthest median barrier face from a carriageway centre
++export const M2_MEDIAN_WALL=.25  // half of the thinnest (shared) median barrier
++export const M2_MIN_OFFSET=13.2  // closest the two centrelines are allowed to be drawn
++
++const STEP=10
++const count=Math.ceil(M2_SURVEY_LENGTH/STEP)+1
++const at=i=>Math.min(M2_SURVEY_LENGTH,i*STEP)
++
++// Moving average whose window shrinks at the ends, so endpoints stay surveyed.
++function smooth(values,radius,passes=1){
++  let a=values
++  for(let p=0;p<passes;p++){
++    const sum=new Float64Array(a.length+1)
++    for(let i=0;i<a.length;i++)sum[i+1]=sum[i]+a[i]
++    a=a.map((_,i)=>{
++      const r=Math.min(radius,i,a.length-1-i)
++      return (sum[i+r+1]-sum[i-r])/(2*r+1)
++    })
++  }
++  return a
++}
++const raw=Array.from({length:count},(_,i)=>sampleM2(at(i),0))
++const X=smooth(Float64Array.from(raw,p=>p.x),3,3)
++const Z=smooth(Float64Array.from(raw,p=>p.z),3,3)
++// The DEM carries steps of up to 15%, which no motorway has.
++const Y=smooth(Float64Array.from(raw,p=>p.y),20,3)
++// Continuous heading: never wraps, so differences are always the true turn.
++const H=new Float64Array(count)
++for(let i=0;i<count;i++){
++  const a=Math.max(0,i-1),b=Math.min(count-1,i+1)
++  let h=Math.atan2(X[b]-X[a],-(Z[b]-Z[a]))
++  if(i)h=H[i-1]+Math.atan2(Math.sin(h-H[i-1]),Math.cos(h-H[i-1]))
++  H[i]=h
++}
++
++// Where each cross-section of the reference line meets the other carriageway.
++const other=M2_CARRIAGEWAYS[1].points
++const measured=new Float64Array(count)
++let segment=1
++for(let i=0;i<count;i++){
++  const fx=Math.sin(H[i]),fz=-Math.cos(H[i]),rx=-fz,rz=fx
++  const along=j=>(other[j][1]-X[i])*fx+(-other[j][2]-Z[i])*fz
++  while(segment<other.length-1&&along(segment)<0)segment++
++  while(segment>1&&along(segment-1)>0)segment--
++  const a=along(segment-1),b=along(segment),f=b===a?0:Math.max(0,Math.min(1,-a/(b-a)))
++  const p=other[segment-1],q=other[segment]
++  const x=p[1]+(q[1]-p[1])*f,z=-(p[2]+(q[2]-p[2])*f)
++  measured[i]=(x-X[i])*rx+(z-Z[i])*rz
++}
++export const M2_OFFSET_ADJUSTED=measured.reduce((n,v)=>n+(v<M2_MIN_OFFSET),0)*STEP
++const O=smooth(measured.map(v=>Math.max(M2_MIN_OFFSET,v)),5,2)
++
++function read(a,d){
++  const s=Math.max(0,Math.min(M2_SURVEY_LENGTH,d))
++  const i=Math.min(count-2,Math.floor(s/STEP)),lo=at(i),hi=at(i+1)
++  const f=hi===lo?0:(s-lo)/(hi-lo)
++  return a[i]+(a[i+1]-a[i])*f
++}
++export const frameX=d=>read(X,d)
++export const frameY=d=>read(Y,d)
++export const frameZ=d=>read(Z,d)
++export const frameHeading=d=>read(H,d)
++export const carriageOffset=d=>read(O,d)
++/** Lateral distance from a carriageway centre to its median barrier face. */
++export const medianFace=d=>Math.min(M2_INNER_MAX,carriageOffset(d)/2-M2_MEDIAN_WALL)
+diff --git a/strada-engine/src/m2-road.js b/strada-engine/src/m2-road.js
+index c20c351..f558c37 100644
+--- a/strada-engine/src/m2-road.js
++++ b/strada-engine/src/m2-road.js
+@@ -1,17 +1,15 @@
+-import {M2_SURVEY_LENGTH,sampleM2} from './m2-route.js'
++import {M2_SURVEY_LENGTH} from './m2-route.js'
++import {roadPoint} from './route-pakistan.js'
++import {carriageOffset,medianFace,M2_LANE_WIDTH,M2_LANES,M2_PAINT_EDGE,M2_OUTER} from './m2-frame.js'
++export {M2_LANE_WIDTH,M2_LANES}
+ 
+ export const M2_ROAD_STEP=10
+-export const M2_LANE_WIDTH=3.75
+-export const M2_SHOULDER_WIDTH=1.5
+-export const M2_LANES=3
+ 
+ function vertex(out,p){out.push(p.x,p.y,p.z)}
+ function quad(indices,a,b,c,d){indices.push(a,b,c,b,d,c)}
++// Offset is measured across the carriageway, positive towards the median.
+ function pointAt(station,offset,carriageway){
+-  const p=sampleM2(station,carriageway)
+-  // Right-hand perpendicular to the forward tangent in the X/Z ground plane.
+-  const rightX=-p.direction.z,rightZ=p.direction.x
+-  return {x:p.x+rightX*offset,y:p.y,z:p.z+rightZ*offset}
++  return roadPoint(station,carriageway?carriageOffset(station)-offset:offset)
+ }
+ 
+ /**
+@@ -26,29 +24,34 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endSt
+   const stations=[startStation]
+   for(let d=startStation+step;d<endStation;d+=step)stations.push(d)
+   if(stations.at(-1)!==endStation)stations.push(endStation)
+-  const half=M2_LANES*M2_LANE_WIDTH/2+M2_SHOULDER_WIDTH
+-  const offsets=[-half,-M2_LANES*M2_LANE_WIDTH/2,-M2_LANE_WIDTH/2,M2_LANE_WIDTH/2,M2_LANES*M2_LANE_WIDTH/2,half]
++  const columns=6
++  // The opposite carriageway faces the other way, so its columns run from the
++  // median outwards to keep every triangle facing up.
++  const profile=d=>{
++    const p=[-M2_OUTER,-M2_PAINT_EDGE,-M2_LANE_WIDTH/2,M2_LANE_WIDTH/2,M2_PAINT_EDGE,medianFace(d)]
++    return carriageway?p.reverse():p
++  }
+   const positions=[],uv=[],indices=[]
+   for(let row=0;row<stations.length;row++){
+     const d=stations[row]
+-    for(const offset of offsets){
++    for(const offset of profile(d)){
+       vertex(positions,pointAt(d,offset,carriageway))
+       uv.push(offset,d)
+     }
+   }
+   for(let row=0;row<stations.length-1;row++){
+-    for(let col=0;col<offsets.length-1;col++){
+-      const a=row*offsets.length+col
+-      quad(indices,a,a+1,a+offsets.length,a+offsets.length+1)
++    for(let col=0;col<columns-1;col++){
++      const a=row*columns+col
++      quad(indices,a,a+1,a+columns,a+columns+1)
+     }
+   }
+   const paintPositions=[],paintUv=[],paintIndices=[]
+   // Continuous edge lines and dashed lane dividers (6 m paint / 12 m gap).
+   const paintLines=[
+-    {offset:-M2_LANES*M2_LANE_WIDTH/2,dashed:false},
++    {offset:-M2_PAINT_EDGE,dashed:false},
+     {offset:-M2_LANE_WIDTH/2,dashed:true},
+     {offset:M2_LANE_WIDTH/2,dashed:true},
+-    {offset:M2_LANES*M2_LANE_WIDTH/2,dashed:false}
++    {offset:M2_PAINT_EDGE,dashed:false}
+   ]
+   if(includePaint)for(const {offset,dashed} of paintLines){
+     for(let d=startStation;d<endStation;d+=2){
+@@ -56,7 +59,9 @@ export function buildM2Road(carriageway=0,step=M2_ROAD_STEP,startStation=0,endSt
+         const p=pointAt(Math.max(startStation,d),offset,carriageway),q=pointAt(Math.min(endStation,d+2),offset,carriageway)
+         const base=paintPositions.length/3
+         for(const [station,u] of [[Math.max(startStation,d),-.055],[Math.max(startStation,d),.055],[Math.min(endStation,d+2),-.055],[Math.min(endStation,d+2),.055]]){
+-          const v=pointAt(station,offset+u,carriageway)
++          // Mirror the lateral step on the opposite side to keep the winding.
++          const step=carriageway?-u:u
++          const v=pointAt(station,offset+step,carriageway)
+           paintPositions.push(v.x,v.y+.012,v.z);paintUv.push(u,d)
+         }
+         paintIndices.push(base,base+1,base+2,base+1,base+3,base+2)
+diff --git a/strada-engine/src/main.js b/strada-engine/src/main.js
+index 800059a..6d96ec9 100644
+--- a/strada-engine/src/main.js
++++ b/strada-engine/src/main.js
+@@ -38,6 +38,7 @@ function settings(){
+     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
+     muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+   }
++  if(M2_ROUTE)p.imperial=false
+   if(staging)return p
+   let data
+   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
+diff --git a/strada-engine/src/renderer.js b/strada-engine/src/renderer.js
+index 9e2707a..dd1fe09 100644
+--- a/strada-engine/src/renderer.js
++++ b/strada-engine/src/renderer.js
+@@ -53,7 +53,7 @@ import {loadStella} from './stella.js'
+ import {loadFunivia} from './funivia.js'
+ import {loadBridges} from './bridges.js'
+ import {loadBasin} from './basin.js'
+-import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix,M2_ROUTE,roadPointForTravel,headingForTravel,gradeForTravel,bankForTravel} from './route.js'
++import {CROWN,CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix,M2_ROUTE,skew} from './route.js'
+ 
+ const V=T.Vector3, M=T.Matrix4
+ const defaultViews=[
+@@ -369,7 +369,7 @@ export class Renderer {
+   updateCar(s,shutter=false){
+     const {d,l,vel}=s
+     const a=heading(d)+(s.yaw||0)
+-    this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
++    this.car.position.copy(roadPoint(d,l,-CROWN*l*l+.009))
+     this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
+     const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
+     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
+@@ -436,10 +436,9 @@ export class Renderer {
+         this.scene.add(car)
+         cars.set(t,car)
+       }
+-      const a=(M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d)+(t.sign<0?Math.PI:0))+t.yaw
+-      if(M2_ROUTE)roadPointForTravel(t.d,t.l,-.00117*t.l*t.l+.009,car.position,t.sign)
+-      else roadPoint(t.d,t.l,-.00117*t.l*t.l+.009,car.position)
+-      car.rotation.set(Math.atan(M2_ROUTE?gradeForTravel(t.d,t.sign):grade(t.d)*t.sign),-a,Math.atan(M2_ROUTE?bankForTravel(t.d,t.sign):bank(t.d)*t.sign),'YXZ')
++      const a=heading(t.d)+(t.sign<0?Math.PI+skew(t.d):0)+t.yaw
++      roadPoint(t.d,t.l,-CROWN*t.l*t.l+.009,car.position)
++      car.rotation.set(Math.atan(grade(t.d)*t.sign),-a,Math.atan(bank(t.d)*t.sign),'YXZ')
+       if(!car.data.lite){
+         car.params.playerPos.value.copy(car.position)
+         car.params.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
+@@ -618,7 +617,8 @@ export class Renderer {
+     collectLamps(this.u.lampOutput.value,this.car,this.localCars,this.reflector)
+     this.scene.updateMatrixWorld()
+     const around=!!orbit||this.look.enabled||this.incident
+-    if(!M2_ROUTE){
++    if(M2_ROUTE)this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
++    else{
+       this.crinale.update(d,this.view,around)
+       this.bridges.update(d,this.view,around)
+       this.tunnels.update(d,this.view,around)
+diff --git a/strada-engine/src/rival.js b/strada-engine/src/rival.js
+index 8baa517..cd7280c 100644
+--- a/strada-engine/src/rival.js
++++ b/strada-engine/src/rival.js
+@@ -1,6 +1,6 @@
+ import * as T from 'three'
+ import {Motor} from './motor.js'
+-import {grade,bank,heading,roadPoint,smooth} from './route.js'
++import {CROWN,grade,bank,heading,roadPoint,smooth} from './route.js'
+ 
+ // Draw a faint silver rival from the lightweight Blender mesh. A depth
+ // pre-pass keeps double sided panels, wheels and trim from stacking up a
+@@ -75,7 +75,7 @@ export class Rival{
+     car.visible=true
+     this.uniforms.power.value=smooth(3.1,7.6,gap)*(1-smooth(112,192,gap))
+     this.uniforms.braking.value=t.brake
+-    roadPoint(t.d,t.l,.009-.00117*t.l*t.l,car.position)
++    roadPoint(t.d,t.l,.009-CROWN*t.l*t.l,car.position)
+     car.rotation.set(Math.atan(grade(t.d)),-heading(t.d)-t.yaw,Math.atan(bank(t.d)),'YXZ')
+     car.pose(t.d/car.data.radius,t.steer,t.pitch,t.roll,t.heave,t.brake,0,0,t.d/car.data.frontRadius)
+   }
+diff --git a/strada-engine/src/road.js b/strada-engine/src/road.js
+index 2c364c4..5703acd 100644
+--- a/strada-engine/src/road.js
++++ b/strada-engine/src/road.js
+@@ -9,10 +9,11 @@ import {signAt} from './sign-sites.js'
+ import {erect,finishKit} from './placards.js'
+ import {cuts} from './scatter.js'
+ import {tunnelLampColors} from './tunnels-light.js'
+-import {M2_SURVEY_LENGTH,sampleM2Pair} from './m2-route.js'
++import {M2_SURVEY_LENGTH} from './m2-route.js'
++import {carriageOffset,medianFace,M2_OUTER,M2_MEDIAN_WALL} from './m2-frame.js'
+ import {M2_ROAD_STEP,buildM2RoadChunk} from './m2-road.js'
+ import {createM2RoadGeometries} from './m2-road-three.js'
+-import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp,M2_ROUTE} from './route.js'
++import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp,M2_ROUTE,terrainHeight,saltRange} from './route.js'
+ 
+ const V=T.Vector3
+ const zinc=[.302,.314,.322], black=[.071,.068,.064], concrete=[.507,.478,.421], dark=[.137,.148,.157]
+@@ -218,8 +219,8 @@ function m2RoadData(start){
+   const data=[]
+   const terrain=m2TerrainData(start)
+   if(terrain)data.push(terrain)
+-  const median=m2MedianData(start,end)
+-  if(median)data.push(median)
++  const barriers=m2BarrierData(start,end)
++  if(barriers)data.push(barriers)
+   for(const carriageway of [0,1]){
+     const packet=buildM2RoadChunk(carriageway,start,end,M2_ROAD_STEP,false)
+     const {road,paint}=createM2RoadGeometries(packet)
+@@ -239,47 +240,64 @@ function m2RoadData(start){
+   return data
+ }
+ 
+-function m2MedianData(start,end){
+-  const median=new Batch()
++// Concrete median barriers on each carriageway (they merge into one wall where
++// the median is narrow) and a steel guardrail on each outer shoulder. Their
++// faces sit exactly where the collision limits are.
++function m2BarrierData(start,end){
++  const b=new Batch()
++  const wall=(d0,d1,face,width,bottom,top,tone,metal)=>{
++    const p=(d,side,h)=>roadPoint(d,face(d)+side*width,h)
++    // face() is the traffic-side face; width is signed away from the road.
++    const f=[p(d0,0,bottom),p(d1,0,bottom),p(d1,0,top),p(d0,0,top)]
++    const k=[p(d0,1,bottom),p(d1,1,bottom),p(d1,1,top),p(d0,1,top)]
++    for(const [a,c,e,g] of [[f[0],f[1],f[2],f[3]],[k[1],k[0],k[3],k[2]],[f[3],f[2],k[2],k[3]]]){
++      if(width>0)b.face(a,c,e,g,tone,metal,0)
++      else b.face(g,e,c,a,tone,metal,0)
++    }
++  }
+   for(let d=start;d<end;d+=10){
+-    const [a,b]=sampleM2Pair(d+5)
+-    const center=new V((a.x+b.x)*.5,(a.y+b.y)*.5+.39,(a.z+b.z)*.5)
+-    median.box(center,.48,.78,10.15,heading(d+5),concrete)
++    const n=Math.min(end,d+10)
++    wall(d,n,medianFace,M2_MEDIAN_WALL,0,.82,concrete,0)
++    wall(d,n,s=>carriageOffset(s)-medianFace(s),-M2_MEDIAN_WALL,0,.82,concrete,0)
++    for(const [face,width] of [[()=>-M2_OUTER-.02,-.08],[s=>carriageOffset(s)+M2_OUTER+.02,.08]]){
++      wall(d,n,face,width,.45,.78,zinc,.6)
++      for(let post=d;post<n;post+=4)b.box(roadPoint(post,face(post)+width*2,.38),.12,.78,.08,heading(post),zinc,.5)
++    }
+   }
+-  const packet=median.packet()
++  const packet=b.packet()
+   return packet?{name:'hard',packet:{...packet,far:packet.index.length}}:null
+ }
+ 
++// One continuous ground sheet. Columns follow both shoulder edges exactly, so
++// there are no holes and nothing can rise through either carriageway.
+ function m2TerrainData(start){
+   if(start<0||start>=M2_SURVEY_LENGTH)return null
+   const end=Math.min(start+CHUNK,M2_SURVEY_LENGTH)
+   const terrain=new Batch()
+-  const offsets=[]
+-  for(let l=-220;l<=220;l+=10)offsets.push(l)
+-  const columns=offsets.length
+-  let previous=-1
+-  for(let d=start;d<=end;d+=10){
+-    const row=terrain.pos.length/3
+-    for(const l of offsets){
+-      terrain.vertex(groundPoint(d,l),l,d)
+-      terrain.tone.push(0,0,0)
+-    }
+-    if(previous>=0){
+-      const station=Math.min(end,d-5)
+-      const [base,opposite]=sampleM2Pair(station)
+-      const rightX=-base.direction.z,rightZ=base.direction.x
+-      const lateral=(opposite.x-base.x)*rightX+(opposite.z-base.z)*rightZ
+-      // Leave a clear ground cut-out for the far carriageway, including
+-      // its full asphalt and shoulder width. Otherwise the terrain mesh
+-      // sits above that road and hides it while opposing traffic remains visible.
+-      const roadClearance=7.5
+-      for(let col=1;col<columns;col++){
+-        const lo=offsets[col-1],hi=offsets[col]
+-        if(hi>lateral-roadClearance&&lo<lateral+roadClearance)continue
+-        terrain.quad(previous+col-1,previous+col,row+col,row+col-1)
++  const outside=[2200,900,420,210,160,120,90,65,45,30,20,13,8,4,1.5]
++  // Two sheets per side of the corridor plus the median. Nothing lies beneath
++  // the asphalt, and the edges are shared with it, so nothing can show through.
++  const sheets=[
++    d=>[...outside.map(x=>-M2_OUTER-x),-M2_OUTER],
++    d=>{const off=carriageOffset(d),face=medianFace(d);return [face,off/2,off-face]},
++    d=>{const off=carriageOffset(d);return [off+M2_OUTER,...outside.slice().reverse().map(x=>off+M2_OUTER+x)]}
++  ]
++  for(const columns of sheets){
++    let previous=-1
++    for(let d=start;;d=Math.min(end,d+10)){
++      const row=terrain.pos.length/3,offsets=columns(d),off=carriageOffset(d)
++      for(const l of offsets){
++        const edge=Math.max(0,-l-M2_OUTER,l-off-M2_OUTER)
++        const p=roadPoint(d,l)
++        // Level with the asphalt at its edges, then just below the profile.
++        if(edge>0)p.y=terrainHeight(d,l)-.12
++        terrain.vertex(p,l,d)
++        terrain.tone.push(edge,saltRange(d),0)
+       }
++      if(previous>=0)for(let col=1;col<offsets.length;col++)terrain.quad(previous+col-1,previous+col,row+col,row+col-1)
++      previous=row
++      if(d>=end)break
+     }
+-    previous=row
+   }
+   const packet=terrain.packet()
+   return packet?{name:'hill',packet}:null
+diff --git a/strada-engine/src/route-pakistan.js b/strada-engine/src/route-pakistan.js
+index 9ef1872..3f2940e 100644
+--- a/strada-engine/src/route-pakistan.js
++++ b/strada-engine/src/route-pakistan.js
+@@ -1,5 +1,9 @@
+ import {Vector3,MathUtils} from 'three'
+-import {M2_SURVEY_LENGTH,sampleM2,sampleM2Travel} from './m2-route.js'
++import {M2_SURVEY_LENGTH} from './m2-route.js'
++import {frameX,frameY,frameZ,frameHeading,carriageOffset,medianFace,M2_OUTER,M2_LANE_CENTRES} from './m2-frame.js'
++export {carriageOffset,medianFace,M2_OUTER,M2_LANE_CENTRES}
++export const CROWN=0
++const SCENERY_SHIFT=4.5
+ import serviceAreaData from '../data/pakistan/m2-service-areas.json' with {type:'json'}
+ 
+ export const M2_SERVICE_AREAS=serviceAreaData.serviceAreas
+@@ -10,7 +14,7 @@ export const TAU=Math.PI*2
+ export const LENGTH=M2_SURVEY_LENGTH
+ export const STAGE=20000
+ export const CHUNK=80
+-export const PAVE=5.625
++export const PAVE=6.2
+ export const RAIL=7.2
+ export const M2_ROUTE=true
+ 
+@@ -74,48 +78,26 @@ export function timeStr(t){
+   return String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
+ }
+ const station=d=>clamp(d,0,LENGTH)
+-export const altitude=d=>sampleM2(station(d),0).y
+-export const heading=d=>sampleM2(station(d),0).heading
+-function angleDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+-export const grade=d=>(altitude(station(d)+2)-altitude(station(d)-2))/4
+-export const curve=d=>angleDelta(heading(station(d)+3),heading(station(d)-3))/6
++export const altitude=d=>frameY(d)
++export const heading=d=>frameHeading(d)
++export const grade=d=>(frameY(station(d)+10)-frameY(station(d)-10))/20
++export const curve=d=>(frameHeading(station(d)+10)-frameHeading(station(d)-10))/20
+ export const bank=d=>clamp(-curve(d)*.72,-.065,.065)
++/** Angle of the opposite carriageway relative to the reference heading. */
++export const skew=d=>Math.atan((carriageOffset(station(d)+10)-carriageOffset(station(d)-10))/20)
++/** Contact width on each side of the player: guardrail left, median barrier right. */
++export const barrierAt=(d,side)=>side<0?M2_OUTER:medianFace(d)
++
++// Each carriageway banks about its own centre.
++const local=(d,l)=>l>carriageOffset(d)*.5?l-carriageOffset(d):l
+ 
+ export function roadPoint(d,l=0,h=0,target=new Vector3()){
+-  const p=sampleM2(station(d),0)
+-  const rightX=-p.direction.z,rightZ=p.direction.x
+-  return target.set(p.x+rightX*l,p.y+h+l*bank(d),p.z+rightZ*l)
++  const a=frameHeading(d)
++  return target.set(frameX(d)+Math.cos(a)*l,frameY(d)+h+local(d,l)*bank(d),frameZ(d)+Math.sin(a)*l)
+ }
+ export function direction(d,target=new Vector3()){
+-  const p=sampleM2(station(d),0)
+-  return target.set(p.direction.x,grade(d),p.direction.z).normalize()
+-}
+-// Both carriageways share the same Lahore-to-Islamabad chainage. Opposing
+-// traffic moves toward decreasing chainage on carriageway 1; do not reverse
+-// the station as well, or it would appear at the wrong end of the survey.
+-function trafficSample(d,sign=1){
+-  const p=sampleM2(station(d),sign>0?0:1)
+-  if(sign>0)return p
+-  return {...p,direction:{x:-p.direction.x,z:-p.direction.z},heading:Math.atan2(-p.direction.x,p.direction.z)}
+-}
+-export function headingForTravel(d,sign=1){return trafficSample(d,sign).heading}
+-export function roadPointForTravel(d,l=0,h=0,target=new Vector3(),sign=1){
+-  const p=trafficSample(d,sign)
+-  const rightX=-p.direction.z,rightZ=p.direction.x
+-  const bankAngle=bankForTravel(d,sign)
+-  return target.set(p.x+rightX*l,p.y+h+l*bankAngle,p.z+rightZ*l)
+-}
+-export function gradeForTravel(d,sign=1){
+-  const a=sampleM2(station(d-2),sign>0?0:1).y
+-  const b=sampleM2(station(d+2),sign>0?0:1).y
+-  return sign*(b-a)/4
+-}
+-export function curveForTravel(d,sign=1){
+-  const a=trafficSample(d-3,sign).heading,b=trafficSample(d+3,sign).heading
+-  return angleDelta(b,a)/6
+-}
+-export function bankForTravel(d,sign=1){
+-  return clamp(-curveForTravel(d,sign)*.72*sign,-.065,.065)
++  const a=frameHeading(d)
++  return target.set(Math.sin(a),grade(d),-Math.cos(a)).normalize()
+ }
+ export function sidePoint(d,l,h=0,target=new Vector3()){
+   return roadPoint(d,l,h,target)
+@@ -124,20 +106,28 @@ export function drift(){return 0}
+ export const creekExtent=()=>0
+ export const creekWidth=()=>0
+ export const creekHead=d=>altitude(d)
++export const saltRange=d=>smooth(205000,225000,station(d))*(1-smooth(260000,280000,station(d)))
++// l is a true lateral position. The corridor holding both carriageways is level
++// with the road; land only rises outside the two outer shoulders.
+ export function terrainHeight(d,l){
+-  const edge=Math.max(0,Math.abs(l)-PAVE)
++  const off=carriageOffset(d)
++  const edge=Math.max(0,-l-M2_OUTER-.6,l-off-M2_OUTER-.6)
+   const rough=noise(station(d)*.0017,l*.018)
+-  const rise=smooth(0,4,edge)*(.3+Math.max(0,edge-4)*.045+rough*1.35)
++  // The plains stay level; only the hills rise.
++  const rise=smooth(0,4,edge)*(rough*.18+saltRange(d)*(Math.max(0,edge-4)*.045+rough*1.35))
+   // The DEM profile climbs through the Salt Range near the Kallar Kahar
+   // sector. Shape the adjoining cut slopes into broader dry hills there.
+-  const saltRange=smooth(205000,225000,station(d))*(1-smooth(260000,280000,station(d)))
+-  const ridge=saltRange*smooth(25,190,edge)*(18+edge*.28)*(.72+rough*.28)
+-  return altitude(d)+bank(d)*clamp(l,-80,80)+rise+ridge
++  const ridge=saltRange(d)*smooth(25,190,edge)*(18+edge*.28)*(.45+rough*.45+.3*noise(station(d)*.011+l*.013,l*.007))
++  const tilt=l<-M2_OUTER||l>off+M2_OUTER?0:local(d,l)*bank(d)
++  return frameY(d)+tilt+rise+ridge
+ }
++// Scenery was authored around STRADA's narrow two-way road. Move it outward so
++// that nothing is planted on either carriageway or in the median.
++export const sceneryLateral=(d,l)=>l<0?l-SCENERY_SHIFT:l+carriageOffset(d)+SCENERY_SHIFT
+ export function groundPoint(d,l,h=0){
+-  const p=sidePoint(d,l)
++  const real=sceneryLateral(d,l),p=roadPoint(d,real)
+   // Keep the terrain just below the asphalt and shoulders to avoid z-fighting.
+-  p.y=terrainHeight(d,l)-.35+h
++  p.y=terrainHeight(d,real)-.12+h
+   return p
+ }
+ export function tunnelShade(){return 0}
+diff --git a/strada-engine/src/route.js b/strada-engine/src/route.js
+index c3aa168..3785ccc 100644
+--- a/strada-engine/src/route.js
++++ b/strada-engine/src/route.js
+@@ -249,3 +249,13 @@ export function tunnelShade(d){
+   const m=ranges(d,tunnels,9)
+   return m?smooth(-7,9,Math.min(d-m[0],m[1]-d)):0
+ }
++
++// Road-shape hooks that the Pakistan adapter overrides.
++export const CROWN=.00117
++export const skew=()=>0
++export const saltRange=()=>0
++export const barrierAt=(d,side)=>side<0?RAIL-.033:PAVE+.135
++export const carriageOffset=()=>0
++export const medianFace=()=>0
++export const M2_OUTER=0
++export const M2_LANE_CENTRES=[]
+diff --git a/strada-engine/src/scatter.js b/strada-engine/src/scatter.js
+index 7570af4..f4016ef 100644
+--- a/strada-engine/src/scatter.js
++++ b/strada-engine/src/scatter.js
+@@ -2,7 +2,7 @@ import {Matrix4,Quaternion,Euler,Vector3 as V} from 'three'
+ import {signPocket} from './sign-sites.js'
+ import {cascadeClearing} from './falls-site.js'
+ import {streamStone} from './creek.js'
+-import {drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
++import {drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,M2_ROUTE,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
+ 
+ import {cuts} from './verge-ground.js'
+ import {underplant} from './underplant.js'
+@@ -50,6 +50,7 @@ function sampler(){
+ }
+ 
+ export function scatter(index){
++  if(M2_ROUTE)return scatterM2(index)
+   const start=index*CHUNK,end=start+CHUNK
+   const rng=random(index*359+7878),u=(a,b)=>a+(b-a)*rng()
+   const records=new Float32Array(3600*STRIDE)
+@@ -211,7 +212,7 @@ export function scatter(index){
+         }
+       }
+     }
+-    for(let j=0;j<49;j++){
++    for(let j=0;j<(M2_ROUTE?0:49);j++){
+       const d=u(start,end)
+       if(ranges(d,tunnels,2)||ranges(d,bridges,7))continue
+       const l=s*u(3.859,4.265),p=roadPoint(d,l,-.00117*l*l+.009)
+@@ -260,3 +261,46 @@ export function scatter(index){
+   },treeSites)
+   return records.slice(0,n)
+ }
++
++// M-2 planting, using STRADA's own broadleaf and shrub assets: a broken avenue
++// beyond each fence, scattered field trees, and dry tufts on the verge. Lateral
++// values here are scenery positions, which groundPoint keeps off both roads.
++function scatterM2(index){
++  const start=index*CHUNK,end=start+CHUNK
++  const rng=random(index*359+7878),u=(a,b)=>a+(b-a)*rng()
++  const records=new Float32Array(600*STRIDE)
++  let n=0
++  const ground=sampler()
++  const mat=new Matrix4(),q=new Quaternion(),e=new Euler(),dims=new V()
++  function put(id,p,w,h,depth,rot,bri,tint){
++    if(n>=records.length)return
++    mat.compose(p,q.setFromEuler(e.set(0,rot,0)),dims.set(w,h,depth))
++    mat.toArray(records,n)
++    records[n+16]=bri*tint
++    records[n+17]=bri*(1.025-tint*.025)
++    records[n+18]=bri*(1.18-.18*tint)
++    records[n+19]=id
++    n+=STRIDE
++  }
++  function tree(d,l,id,h,far){
++    const p=ground(d,l,-.3),scale=h/[17.37,17.39,20.26,20.5,14.92][id]
++    const girth=scale*u(.9,1.15),a=u(0,TAU),bri=u(.8,1.05),hue=u(.95,1.1)
++    if(!far)put(id,p,girth,scale,girth,a,bri,hue)
++    const [w,H]=crown[id],view=roadPoint(d-60,0)
++    const tile=(Math.round((Math.atan2(view.x-p.x,view.z-p.z)-a)*4/TAU)+32)%4+4*id
++    put(17,p,girth*w,scale*H,scale,0,bri*.94,hue)
++    records[n-STRIDE+7]=tile
++    records[n-STRIDE+11]=far?1:0
++    records[n-STRIDE+15]=d
++  }
++  for(const s of [-1,1]){
++    for(let d=start+u(0,9);d<end;d+=u(9,17))
++      if(noise(d*.006,s*9)>-.25)tree(d,s*u(11,15),rng()<.7?0:1,u(7,11),false)
++    for(let j=0;j<14;j++)tree(u(start,end),s*u(22,120),rng()<.6?0:1,u(6,12),true)
++    for(let j=0;j<60;j++){
++      const d=u(start,end),l=s*(4.7+Math.pow(rng(),1.6)*7),h=u(.18,.55)
++      put(rng()<.5?12:15,ground(d,l,-.08),h*u(1,1.4),h,h*u(1,1.4),u(0,TAU),u(.9,1.15),u(1.05,1.3))
++    }
++  }
++  return records.slice(0,n)
++}
+diff --git a/strada-engine/src/surface.js b/strada-engine/src/surface.js
+index b6c6ca5..99cf595 100644
+--- a/strada-engine/src/surface.js
++++ b/strada-engine/src/surface.js
+@@ -1,3 +1,4 @@
++import {M2_ROUTE} from './route.js'
+ import * as T from 'three'
+ import {highland} from './crinale.js'
+ import {alpineSurface} from './alpine.js'
+@@ -377,6 +378,34 @@ void main(){
+   if(reach>.68)col=mix(col,highlandColour(P,normalize(N)),smoothstep(.68,.837,reach));
+   gl_FragColor=vec4(aerial(col,P),1.);
+ }`
++// Ground beside the M-2. coord is (lateral, station); paint.x is the distance
++// outside the corridor and paint.y how far into the Salt Range we are.
++const m2GroundFrag=forestGLSL+soilGLSL+/*glsl*/`
++void main(){
++  vec3 n=normalize(N);
++  float out_=paint.r,salt=paint.g;
++  vec4 broad=texture2D(fields,P.xz*.0023);
++  vec4 fine=texture2D(fields,P.xz*.093);
++  float near=1.-smoothstep(40.,260.,length(cameraPosition-P));
++  float grain=(fine.r-.5)*.5*near+(broad.g-.5)*.3;
++  // Rectangular plots, roughly 90 by 140 m, aligned with the road.
++  vec2 plot=vec2(coord.x/90.+broad.b*.12,coord.y/140.);
++  float pick=fract(sin(dot(floor(plot),vec2(12.9898,78.233)))*43758.5453);
++  vec3 wheat=vec3(.215,.315,.095),fallow=vec3(.40,.31,.19),mustard=vec3(.55,.48,.08),fodder=vec3(.16,.25,.09);
++  vec3 crop=pick<.46?wheat:pick<.73?fallow:pick<.84?mustard:fodder;
++  vec2 seam=min(fract(plot),1.-fract(plot))*vec2(90.,140.);
++  crop=mix(vec3(.34,.27,.17),crop,smoothstep(.8,2.2,min(seam.x,seam.y)));
++  crop*=1.+.09*sin(coord.x*5.2)*near;
++  vec3 verge=mix(vec3(.45,.36,.23),vec3(.29,.29,.13),smoothstep(.35,.7,fine.g));
++  vec3 col=mix(verge,crop,smoothstep(7.,13.,out_));
++  vec3 earth=mix(vec3(.47,.30,.19),vec3(.55,.42,.27),broad.r);
++  earth=mix(earth,vec3(.25,.25,.12),smoothstep(.52,.72,broad.a+.2*fine.b));
++  earth=mix(earth,vec3(.38,.25,.20),1.-smoothstep(.6,.88,n.y));
++  col=mix(col,earth,salt);
++  col*=1.+grain;
++  col*=ambientLight(n,P)+keyLight*(sat(dot(n,sun))+.1)*surfaceLight(P,n);
++  gl_FragColor=vec4(aerial(col,P),1.);
++}`
+ const hardFrag=/*glsl*/`
+ varying vec4 vScuff;
+ uniform sampler2D chip,schist;
+@@ -524,7 +553,19 @@ void main(){
+ }`
+ // M-2 has three lanes per carriageway. Keep its asphalt markings and
+ // shoulder transition separate from STRADA's original two-lane road shader.
+-const m2RoadFrag=roadFrag
++// Same STRADA asphalt, wetness and lighting, laid out as three 3.65 m lanes.
++const m2RoadFrag=[
++  ['float mark=step(abs(lane-3.937),.057)+step(lane,.057)*','float mark=step(abs(lane-5.475),.07)+step(abs(lane-1.825),.06)*'],
++  ['smoothstep(3.63,4.52,','smoothstep(5.5,6.2,'],
++  ['smoothstep(3.85,4.334,','smoothstep(6.6,7.4,'],
++  ['abs(x-3.937)','abs(x-5.475)'],
++  ['smoothstep(.05-fw*.45,.062+fw*.57,x)','smoothstep(.05-fw*.45,.062+fw*.57,abs(x-1.825))'],
++  ['abs(x-4.106)','abs(x-5.72)'],
++  ['smoothstep(3.96,4.588,lane)','smoothstep(7.1,8.3,lane)']
++].reduce((code,[from,to])=>{
++  if(!code.includes(from))throw new Error('M-2 road shader patch no longer matches: '+from)
++  return code.replace(from,to)
++},roadFrag)
+   .replace('step(abs(lane-3.937),.057)+step(lane,.057)*step(abs(mod(d+5.,9.)-4.5),1.71)', 'step(abs(lane-5.625),.057)+step(abs(lane-1.875),.057)*step(abs(mod(d+5.,9.)-4.5),1.71)')
+   .replace('smoothstep(3.63,4.52,lane+.19*grain)', 'smoothstep(5.1,5.8,lane+.19*grain)')
+   .replace('smoothstep(3.85,4.334,lane+grain*.07)', 'smoothstep(5.5,6.1,lane+grain*.07)')
+@@ -542,5 +583,5 @@ export function surfaceMaterials(u){
+   const bankDepth=mat('void main(){if(P.y<.3)discard;gl_FragColor=vec4(0.);}')
+   bankDepth.name='Near bank depth'
+   bankDepth.colorWrite=false
+-  return {stream:mat(streamFrag),road:mat(glint+roadFrag),m2Road:mat(glint+m2RoadFrag),hill:mat(groundFrag),hard:mat(hardFrag),sign:mat(signFrag),bankDepth}
++  return {stream:mat(streamFrag),road:mat(glint+roadFrag),m2Road:mat(glint+m2RoadFrag),hill:mat(M2_ROUTE?m2GroundFrag:groundFrag),hard:mat(hardFrag),sign:mat(signFrag),bankDepth}
+ }
+diff --git a/strada-engine/src/traffic.js b/strada-engine/src/traffic.js
+index 84ace90..2547ae0 100644
+--- a/strada-engine/src/traffic.js
++++ b/strada-engine/src/traffic.js
+@@ -3,25 +3,37 @@ import {resetRace,stepRace} from './race.js'
+ import {paint} from './motor.js'
+ import {setup,damp} from './chassis.js'
+ import {barrierContact,vehicleContact} from './contact.js'
+-import {LENGTH,curve,heading,random,clamp,ranges,towns,M2_ROUTE,curveForTravel,headingForTravel} from './route.js'
++import {LENGTH,curve,heading,random,clamp,ranges,towns,M2_ROUTE,carriageOffset,medianFace,M2_OUTER,M2_LANE_CENTRES} from './route.js'
+ 
++const M2_LANE_WIDTH=3.65
+ const {sin,cos,min,max,abs,sqrt,atan2,hypot}=Math
+ const ahead=984,behind=660
+ const MIN_LANE=1.866
++const M2_TOP=33.3 // 120 km/h
++// Lateral position in road coordinates of a lane on either carriageway.
++const laneAt=(d,dir,lane)=>dir>0?M2_LANE_CENTRES[lane]:carriageOffset(d)-M2_LANE_CENTRES[lane]
++// Position across a car's own carriageway, positive towards the median.
++const across=t=>t.sign>0?t.l:carriageOffset(t.d)-t.l
++const nearestLane=x=>x<-M2_LANE_WIDTH/2?0:x>M2_LANE_WIDTH/2?2:1
+ 
+ function createCar(rng,d,dir){
+   const id=Math.floor(rng()*3)
+-  const speed=15.71+rng()*7.45
++  // Motorway lane discipline: slower traffic keeps left.
++  const lane=M2_ROUTE?Math.min(2,Math.floor(rng()*2.6)):0
++  const speed=M2_ROUTE?[18.5,24,28][lane]+rng()*3.5:15.71+rng()*7.45
+   const variant=variantAt(id,d,dir)
+   return {
+-    id,variant,d,sign:dir,l:M2_ROUTE?1.93+rng()*.164:dir*(1.93+rng()*.164),speed,tint:localTint(id,variant,Math.floor(rng()*8)),
++    id,variant,d,sign:dir,l:M2_ROUTE?laneAt(d,dir,lane):dir*(1.93+rng()*.164),speed,lane,home:lane,changeAfter:0,tint:localTint(id,variant,Math.floor(rng()*8)),
+     desired:speed,travel:0,brake:0,coast:0,phase:rng()*6.28,delay:0,passed:false,active:true,
+-    wrecked:false,sideVel:0,yaw:0,rot:dir*speed*(M2_ROUTE?curveForTravel(d,dir):curve(d)),steer:0,roll:0,pitch:0,
++    wrecked:false,sideVel:0,yaw:0,rot:dir*speed*curve(d),steer:0,roll:0,pitch:0,
+     engineDamage:0,tyreDamage:[0,0,0,0],
+-    throttle:.16,targetSpeed:speed,targetLane:M2_ROUTE?2.021:2.021*dir
++    throttle:.16,targetSpeed:speed,targetLane:M2_ROUTE?laneAt(d,dir,lane):2.021*dir
+   }
+ }
+-function spacing(rng,dir){return dir===1?334+rng()*235:460+rng()*313}
++function spacing(rng,dir){
++  if(M2_ROUTE)return 120+rng()*170
++  return dir===1?334+rng()*235:460+rng()*313
++}
+ function stream(s,start){
+   const rng=s.trafficRandom=random(4631+Math.floor(start/40))
+   const list=s.traffic=[]
+@@ -45,7 +57,8 @@ export function resetTraffic(s,start){
+   s.nearby=[]
+   s.nextPlan=0
+   s.cruiseTarget=0
+-  s.cruiseLane=MIN_LANE
++  s.cruiseLane=M2_ROUTE?0:MIN_LANE
++  s.cruiseGoal=0
+   s.passing=null
+ }
+ 
+@@ -96,18 +109,63 @@ function follow(gap,speed,leaderSpeed){
+ }
+ // Drivers plan ten times per second. Kinematics and contact impulses
+ // still run at full simulation frequency, including during emergency stops.
++// Clear road ahead of and behind station d in one lane of one carriageway.
++function laneRoom(s,self,d,dir,lane){
++  let ahead=Infinity,behind=Infinity,leader=null,closing=0
++  const look=(other,speed,x,otherD)=>{
++    if(abs(x-M2_LANE_CENTRES[lane])>2.3)return
++    const gap=(otherD-d)*dir
++    if(gap>0){if(gap<ahead){ahead=gap;leader={speed}}}
++    else if(-gap<behind){behind=-gap;closing=speed}
++  }
++  for(const t of s.traffic)if(t!==self&&t.active&&t.sign===dir){
++    look(t,t.speed,across(t),t.d)
++    // A car that is already moving over has claimed its new lane too.
++    if(t.lane===lane&&nearestLane(across(t))!==lane)look(t,t.speed,M2_LANE_CENTRES[lane],t.d)
++  }
++  if(dir>0&&self&&!s.pair)look(s,s.vel,s.l,s.d)
++  return {ahead,behind,leader,closing}
++}
++function planM2(s){
++  for(const t of s.traffic){
++    if(!t.active||t.wrecked)continue
++    const dir=t.sign
++    const radius=abs(curve(t.d+dir*22))
++    let target=min(t.desired+1.2*sin(t.phase+t.d*.00631),sqrt(6.78/max(.001,radius)),M2_TOP)
++    const room=laneRoom(s,t,t.d,dir,t.lane)
++    const slowed=room.leader&&room.ahead<55&&room.leader.speed<t.desired-1.5
++    const open=lane=>{
++      const r=laneRoom(s,t,t.d,dir,lane)
++      return r.ahead>34&&r.behind>14+max(0,r.closing-t.speed)*3
++    }
++    if(s.time>=t.changeAfter){
++      let next=t.lane
++      if(slowed&&t.lane<2&&open(t.lane+1))next=t.lane+1
++      else if(!slowed&&t.lane>t.home&&open(t.lane-1))next=t.lane-1
++      if(next!==t.lane){t.lane=next;t.changeAfter=s.time+5}
++    }
++    // Follow anything in the lane being left as well as the one being entered.
++    for(const lane of new Set([t.lane,nearestLane(across(t))])){
++      const r=lane===t.lane?room:laneRoom(s,t,t.d,dir,lane)
++      if(r.leader&&r.ahead<90)target=min(target,follow(r.ahead,t.speed,r.leader.speed))
++    }
++    t.targetSpeed=target
++    t.targetLane=laneAt(t.d,dir,t.lane)
++  }
++}
+ function plan(s){
++  if(M2_ROUTE)return planM2(s)
+   const list=s.traffic
+   for(const t of list){
+     if(!t.active||t.wrecked)continue
+     const direction=t.sign
+-    const radius=abs(M2_ROUTE?curveForTravel(t.d+direction*22,direction):curve(t.d+direction*22))
++    const radius=abs(curve(t.d+direction*22))
+     const gentle=sqrt(6.78/max(.001,radius))
+     const variation=2.12*sin(t.phase+t.d*.00631)
+     let target=min(t.desired+variation,gentle,ranges(t.d,towns,28)?16.9:26.7)
+     let lane=2.033+.103*sin(t.phase+t.d*.0231)
+     for(const lead of list){
+-      if(lead===t||!lead.active||(M2_ROUTE&&lead.sign!==direction))continue
++      if(lead===t||!lead.active)continue
+       const gap=(lead.d-t.d)*direction
+       if(gap<=0||gap>82)continue
+       const dx=abs(t.l-lead.l)-abs(sin(lead.yaw))*1.56
+@@ -137,7 +195,7 @@ function plan(s){
+       lane=max(lane,2.426)
+     }
+     t.targetSpeed=target
+-    t.targetLane=M2_ROUTE?lane:lane*direction
++    t.targetLane=lane*direction
+   }
+ }
+ function passCandidate(s,blocked,grip){
+@@ -164,20 +222,44 @@ function passCandidate(s,blocked,grip){
+   if(gain<6.4||free>766||s.l<1.3)return null
+   if(ranges(s.d,towns,252)&&!blocked.wrecked)return null
+   for(const t of s.traffic){
+-    if(M2_ROUTE||!t.active||t.sign>0||t===blocked)continue
++    if(!t.active||t.sign>0||t===blocked)continue
+     const gap=t.d-s.d
+     if(gap>-15&&gap<free)return null
+   }
+   return leader
+ }
++// Cruise control keeps left and overtakes in the lanes towards the median.
++function cruisePlanM2(s){
++  if(s.nextPlan===0)s.cruiseGoal=nearestLane(s.l)
++  let target=speedForRoute(s.d,1,7,143,8.36*s.car.grip,M2_TOP)
++  const view=lane=>laneRoom(s,null,s.d,1,lane)
++  const room=view(s.cruiseGoal)
++  const clear=lane=>{
++    const r=view(lane)
++    return r.ahead>60&&r.behind>16+max(0,r.closing-s.vel)*3
++  }
++  if(abs(s.l-M2_LANE_CENTRES[s.cruiseGoal])<.6){
++    if(room.ahead<60&&room.leader.speed<target-2&&s.cruiseGoal<2&&clear(s.cruiseGoal+1))s.cruiseGoal++
++    else if(room.ahead>110&&s.cruiseGoal>0&&clear(s.cruiseGoal-1))s.cruiseGoal--
++  }
++  for(const lane of new Set([s.cruiseGoal,nearestLane(s.l)])){
++    const r=view(lane)
++    if(!r.leader||r.ahead>110)continue
++    target=min(target,max(0,r.leader.speed+(r.ahead-17.2)*.536))
++    target=min(target,sqrt(max(0,(r.ahead-8)*12+r.leader.speed**2)))
++  }
++  s.passing=null
++  s.cruiseTarget=target
++}
+ function cruisePlan(s){
++  if(M2_ROUTE)return cruisePlanM2(s)
+   let target=ranges(s.d,towns,55)?18.9:33.92
+   const limit=8.36*s.car.grip
+   target=speedForRoute(s.d,1,7,143,limit,target)
+   let blocked=null
+   for(const car of s.nearby){
+     const gap=car.d-s.d
+-    if(gap>0&&gap<88&&abs(car.l-MIN_LANE)<2.36&&(car.sign===1||(!M2_ROUTE&&car.wrecked))){
++    if(gap>0&&gap<88&&abs(car.l-MIN_LANE)<2.36&&(car.sign===1||car.wrecked)){
+       if(!blocked||gap<blocked.d-s.d)blocked=car
+     }
+   }
+@@ -201,7 +283,7 @@ export function cruiseControls(s,dt){
+     cruisePlan(s)
+     s.nextPlan=s.time+.112
+   }
+-  s.cruiseLane=damp(s.cruiseLane,s.passing?-1.881:1.886,2.27,dt)
++  s.cruiseLane=damp(s.cruiseLane,M2_ROUTE?M2_LANE_CENTRES[s.cruiseGoal]:s.passing?-1.881:1.886,2.27,dt)
+   const deficit=s.cruiseTarget-s.vel
+   const correction=clamp((s.cruiseLane-s.l)*.466-s.lat*.108,-.963,.963)
+   // A stationary obstacle needs a true stop while the passing lane is busy.
+@@ -209,9 +291,9 @@ export function cruiseControls(s,dt){
+   return {turn:correction,throttle:clamp(.24+deficit*.361,0,1),brake:clamp(-deficit*.178,0,.436),hand:0}
+ }
+ function moveCar(t,dt){
+-  const oldHeading=M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d)
++  const oldHeading=heading(t.d),oldD=t.d
+   const u=t.speed
+-  const k=M2_ROUTE?curveForTravel(t.d,t.sign):curve(t.d)
++  const k=curve(t.d)
+   const ref=t.sign
+   const cfg=setup[t.id]
+   if(t.wrecked||t.delay>0){
+@@ -228,7 +310,7 @@ function moveCar(t,dt){
+     t.speed=(u*c+t.sideVel*r)*drag
+     t.sideVel=(t.sideVel*c-u*r)*drag
+   }else{
+-    const steer=clamp((t.targetLane-t.l)*(M2_ROUTE?1:ref)*.688,-1.92,1.92)
++    const steer=clamp((t.targetLane-t.l)*ref*.688,-1.92,1.92)
+     const lateral=atan2(steer,max(3,u))
+     const recovering=abs(t.yaw)>.37||abs(t.sideVel)>1.72
+     const want=recovering?min(t.targetSpeed,6.9):t.targetSpeed
+@@ -247,11 +329,17 @@ function moveCar(t,dt){
+   }
+   const cy=cos(t.yaw),sy=sin(t.yaw)
+   const forward=(t.speed*cy-t.sideVel*sy)*ref
+-  const right=(t.speed*sy+t.sideVel*cy)*(M2_ROUTE?1:ref)
++  const right=(t.speed*sy+t.sideVel*cy)*ref
+   t.d+=forward*dt/max(.82,1-k*t.l)
+   t.l+=right*dt
+-  t.yaw+=t.rot*dt-((M2_ROUTE?headingForTravel(t.d,t.sign):heading(t.d))-oldHeading)
++  t.yaw+=t.rot*dt-(heading(t.d)-oldHeading)
+   t.travel+=t.speed*dt
++  if(M2_ROUTE){
++    if(t.sign<0)t.l+=carriageOffset(t.d)-carriageOffset(oldD)
++    // Hard limit: no body passes the median barrier or the outer guardrail.
++    const x=across(t),kept=clamp(x,-M2_OUTER+1.1,medianFace(t.d)-1.1)
++    if(kept!==x){t.l=t.sign>0?kept:carriageOffset(t.d)-kept;t.sideVel=0}
++  }
+   if(t.d< -91||t.d>LENGTH+38)t.active=false
+ }
+ export function updateTraffic(s,dt){
+@@ -288,11 +376,10 @@ export function updateTraffic(s,dt){
+     const gap=t.d-s.d
+     if(abs(gap)>462)continue
+     for(const other of near){
+-      if(M2_ROUTE&&other.sign!==t.sign)continue
+       if(abs(t.d-other.d)<5.5)vehicleContact(other,t,false)
+     }
+     if(!t.railPaint&&abs(t.l)>2.38)t.railPaint=paint(t.tint).toArray()
+-    barrierContact(t,false,s.rails)
++    if(!M2_ROUTE)barrierContact(t,false,s.rails)
+     near.push(t)
+     if(!t.passed&&t.sign>0&&gap<0&&gap>-1.9&&s.vel>t.speed&&s.started&&abs(s.l-t.l)>1.881){
+       t.passed=true;s.passes++;s.event('pass',abs(s.l-t.l))
+diff --git a/strada-engine/tests/m2-road.test.js b/strada-engine/tests/m2-road.test.js
+index a43ef44..7144408 100644
+--- a/strada-engine/tests/m2-road.test.js
++++ b/strada-engine/tests/m2-road.test.js
+@@ -1,6 +1,8 @@
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+-import {M2_SURVEY_LENGTH,sampleM2} from '../src/m2-route.js'
++import {M2_SURVEY_LENGTH} from '../src/m2-route.js'
++import {roadPoint} from '../src/route-pakistan.js'
++import {carriageOffset,M2_OUTER} from '../src/m2-frame.js'
+ import {buildM2Road,buildM2RoadPair,buildM2RoadChunk,M2_LANE_WIDTH,M2_LANES} from '../src/m2-road.js'
+ import {createM2RoadGeometries} from '../src/m2-road-three.js'
+ 
+@@ -15,16 +17,17 @@ test('M-2 road builder creates a continuous surveyed three-lane surface',()=>{
+   assert.ok(road.triangleCount>10000)
+   assert.ok(road.paintPositions.length>0)
+   assert.equal(M2_LANES,3)
+-  assert.equal(M2_LANE_WIDTH,3.75)
++  assert.equal(M2_LANE_WIDTH,3.65)
+   for(const value of road.positions)assert.ok(Number.isFinite(value))
+ })
+ 
+-test('M-2 mesh starts and ends on the independently surveyed carriageway',()=>{
+-  const road=buildM2Road(1,50)
+-  const start=sampleM2(0,1),end=sampleM2(M2_SURVEY_LENGTH,1)
+-  assert.ok(Math.abs(road.positions[0]- (start.x-(-start.direction.z)*7.125))<.02)
+-  const last=road.positions.length-3
+-  assert.ok(Math.abs(road.positions[last]- (end.x+(-end.direction.z)*7.125))<.02)
++test('M-2 mesh edges sit on the shared road coordinate system',()=>{
++  for(const [side,outer] of [[0,-M2_OUTER],[1,carriageOffset(0)+M2_OUTER]]){
++    const road=buildM2Road(side,50)
++    const want=roadPoint(0,outer)
++    const column=side?5:0
++    assert.ok(Math.hypot(road.positions[column*3]-want.x,road.positions[column*3+2]-want.z)<.02)
++  }
+ })
+ 
+ test('M-2 pair builder preserves two separate directions',()=>{
+@@ -61,6 +64,9 @@ test('M-2 asphalt and paint triangles face upward',()=>{
+   }
+   assert.ok(normalY(road.positions,road.indices)>0)
+   assert.ok(normalY(road.paintPositions,road.paintIndices)>0)
++  const opposite=buildM2RoadChunk(1,0,80,10)
++  assert.ok(normalY(opposite.positions,opposite.indices)>0)
++  assert.ok(normalY(opposite.paintPositions,opposite.paintIndices)>0)
+ })
+ 
+ test('M-2 mesh packets convert into renderer-ready Three.js geometries',()=>{
+diff --git a/strada-engine/tests/m2-traffic.test.js b/strada-engine/tests/m2-traffic.test.js
+new file mode 100644
+index 0000000..10369de
+--- /dev/null
++++ b/strada-engine/tests/m2-traffic.test.js
+@@ -0,0 +1,47 @@
++// Runs the real simulation against the Pakistan route, the way the game does.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {register} from 'node:module'
++
++// Same swap vite.config.js performs for the Pakistan build.
++register('data:text/javascript,'+encodeURIComponent(`
++export async function resolve(spec,context,next){
++  if(spec==='./route.js'&&context.parentURL.includes('/src/'))return next('./route-pakistan.js',context)
++  return next(spec,context)
++}`))
++const {Drive}=await import('../src/drive.js')
++const R=await import('../src/route-pakistan.js')
++
++function check(s,label){
++  for(const t of s.traffic){
++    if(!t.active)continue
++    const off=R.carriageOffset(t.d),x=t.sign>0?t.l:off-t.l
++    assert.ok(x>-R.M2_OUTER+1&&x<R.medianFace(t.d)-1,`${label}: car ${t.sign} left its carriageway at ${t.d.toFixed(0)}, x=${x.toFixed(2)}`)
++    if(!t.wrecked)assert.ok(Math.abs(t.yaw)<.5,`${label}: car ${t.sign} yawed ${t.yaw.toFixed(2)} at ${t.d.toFixed(0)}`)
++  }
++}
++
++test('cruise and traffic stay on their own carriageways along the whole M-2',{timeout:300000},()=>{
++  // Every 17 km, including the headings that used to wrap.
++  for(let start=300;start<R.LENGTH-4000;start+=17000){
++    const s=new Drive()
++    s.reset(start)
++    s.started=true
++    s.toggleCruise()
++    assert.ok(s.traffic.some(t=>t.sign<0)&&s.traffic.some(t=>t.sign>0),'both directions must have traffic')
++    let wrecks=0,offCentre=0,samples=0
++    for(let i=0;i<60*60;i++){
++      s.tick(undefined,1/120);s.tick(undefined,1/120)
++      if(i%30)continue
++      check(s,'km '+(start/1000).toFixed(0))
++      assert.ok(s.l>-R.M2_OUTER&&s.l<R.medianFace(s.d),'player crossed a barrier')
++      const near=Math.min(...R.M2_LANE_CENTRES.map(c=>Math.abs(s.l-c)))
++      samples++
++      if(near>1)offCentre++
++      wrecks+=s.wrecked?1:0
++    }
++    assert.equal(wrecks,0,'cruise control crashed near km '+start/1000)
++    assert.ok(offCentre/samples<.15,`cruise straddles lanes near km ${start/1000}: ${offCentre}/${samples}`)
++    assert.ok(s.d-start>900,'cruise made no progress near km '+start/1000+': '+(s.d-start).toFixed(0))
++  }
++})
+diff --git a/strada-engine/tests/route-pakistan.test.js b/strada-engine/tests/route-pakistan.test.js
+index 2089ef4..e2a70d4 100644
+--- a/strada-engine/tests/route-pakistan.test.js
++++ b/strada-engine/tests/route-pakistan.test.js
+@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
+ import {Vector3} from 'three'
+ import {LENGTH,STAGE,CHUNK,PAVE,RAIL,M2_ROUTE,sections,finishName,heading,grade,bank,altitude,roadPoint,direction,terrainHeight,groundPoint,stageAt,M2_SERVICE_AREAS} from '../src/route-pakistan.js'
+ import {sampleM2} from '../src/m2-route.js'
+-import {roadPointForTravel,headingForTravel,curveForTravel,gradeForTravel,bankForTravel} from '../src/route-pakistan.js'
++import {carriageOffset,medianFace} from '../src/route-pakistan.js'
++import {M2_CARRIAGEWAYS} from '../src/m2-route.js'
+ 
+ test('Pakistan route adapter is explicitly bounded by surveyed M-2 coverage',()=>{
+   assert.equal(M2_ROUTE,true)
+@@ -19,8 +20,9 @@ test('Pakistan route adapter is explicitly bounded by surveyed M-2 coverage',()=
+ test('Pakistan route functions use the surveyed M-2 centreline and elevation',()=>{
+   const sample=sampleM2(500,0)
+   const p=roadPoint(500,0,0,new Vector3())
+-  assert.ok(p.distanceTo(new Vector3(sample.x,sample.y,sample.z))<1e-6)
+-  assert.ok(Math.abs(altitude(500)-sample.y)<1e-6)
++  // The driving line is the surveyed one with polyline kinks rounded off.
++  assert.ok(Math.hypot(p.x-sample.x,p.z-sample.z)<3)
++  assert.ok(Math.abs(altitude(500)-sample.y)<8)
+   assert.ok(Number.isFinite(heading(500)))
+   assert.ok(Number.isFinite(grade(500)))
+   assert.ok(Number.isFinite(bank(500)))
+@@ -29,32 +31,37 @@ test('Pakistan route functions use the surveyed M-2 centreline and elevation',()
+ })
+ 
+ test('Pakistan road width constants represent three lanes per carriageway',()=>{
+-  assert.equal(PAVE,5.625)
++  assert.equal(PAVE,6.2)
+   assert.ok(RAIL>PAVE)
+   assert.ok(terrainHeight(500,0)<1000)
+   const ground=groundPoint(500,PAVE+10)
+   assert.ok(Number.isFinite(ground.x)&&Number.isFinite(ground.y)&&Number.isFinite(ground.z))
+ })
+ 
+-test('opposing traffic uses its own surveyed carriageway and reverse heading',()=>{
+-  const north=roadPoint(1200,0,0,new Vector3())
+-  const south=roadPointForTravel(1200,0,0,new Vector3(),-1)
+-  const a=sampleM2(1200,0)
+-  const b=sampleM2(1200,1)
+-  assert.ok(Math.hypot(north.x-south.x,north.z-south.z)>8)
+-  const northHeading=headingForTravel(1200,1)
+-  const southHeading=headingForTravel(1200,-1)
+-  const delta=Math.atan2(Math.sin(southHeading-northHeading),Math.cos(southHeading-northHeading))
+-  assert.ok(Math.abs(Math.abs(delta)-Math.PI)<.35)
+-  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>8)
+-  assert.ok(Math.hypot(south.x-b.x,south.z-b.z)<1e-6)
+-  const p=roadPointForTravel(1200,0,0,new Vector3(),-1)
+-  assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z))
+-  assert.ok(Number.isFinite(curveForTravel(1200,-1)))
+-  assert.ok(Number.isFinite(gradeForTravel(1200,-1)))
+-  assert.ok(Number.isFinite(bankForTravel(1200,-1)))
+-  assert.ok(Math.abs(gradeForTravel(1200,-1)+gradeForTravel(1200,1))<1e-9)
+-  assert.ok(Math.abs(bankForTravel(1200,-1)+bankForTravel(1200,1))<1e-9)
++test('the opposite carriageway sits to the right and follows its survey',()=>{
++  let worst=0,checked=0
++  for(let d=500;d<LENGTH-500;d+=2500){
++    const off=carriageOffset(d)
++    assert.ok(off>=13.19,'Pakistan keeps left, so oncoming traffic is on the right')
++    const p=roadPoint(d,off,0,new Vector3())
++    let near=Infinity
++    const line=M2_CARRIAGEWAYS[1].points
++    for(let i=1;i<line.length;i++){
++      const ax=line[i-1][1],az=-line[i-1][2],dx=line[i][1]-ax,dz=-line[i][2]-az
++      const t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1)))
++      near=Math.min(near,Math.hypot(p.x-ax-dx*t,p.z-az-dz*t))
++    }
++    checked++
++    if(near>4)worst++
++  }
++  assert.ok(worst/checked<.05,`${worst}/${checked} stations stray over 4 m from the survey`)
++})
++
++test('heading never wraps and median barriers clear all six lanes',()=>{
++  for(let d=0;d<LENGTH-5;d+=5){
++    assert.ok(Math.abs(heading(d+5)-heading(d))<.6,'heading jump at '+d)
++    assert.ok(medianFace(d)>5.475+.6&&medianFace(d)*2+.49<=carriageOffset(d),'barrier at '+d)
++  }
+ })
+ 
+ test('M-2 service area inventory is sourced, ordered and chainage-bounded',()=>{
+-- 
+2.43.0
+
